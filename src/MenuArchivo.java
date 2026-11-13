@@ -25,21 +25,182 @@ public class MenuArchivo extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jIntFrameMenuCampos = new javax.swing.JInternalFrame();
+        buttonAgregarCampo = new javax.swing.JButton();
+        buttonRenombrarCampo = new javax.swing.JButton();
+        buttonCambiarTipo = new javax.swing.JButton();
+        buttonRecudirLong = new javax.swing.JButton();
+        buttonBorrarCampo = new javax.swing.JButton();
+        jLabel2 = new javax.swing.JLabel();
+        jSeparator2 = new javax.swing.JSeparator();
+        jPanelMenuArchivo = new javax.swing.JPanel();
+        buttonCrearArchivo = new javax.swing.JButton();
+        buttonListarArchivo = new javax.swing.JButton();
+        buttonSalirArchivo = new javax.swing.JButton();
+        buttonGuardarArchivo = new javax.swing.JButton();
+        buttonCerrarArchivo = new javax.swing.JButton();
+        jLabel1 = new javax.swing.JLabel();
+        jSeparator1 = new javax.swing.JSeparator();
+
+        jIntFrameMenuCampos.setBackground(new java.awt.Color(187, 220, 240));
+        jIntFrameMenuCampos.setTitle("Menú Campos");
+        jIntFrameMenuCampos.setVisible(true);
+
+        buttonAgregarCampo.setText("Agregar Campo");
+
+        buttonRenombrarCampo.setText("Renombrar Campo");
+
+        buttonCambiarTipo.setText("Cambiar Tipo");
+        buttonCambiarTipo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCambiarTipoActionPerformed(evt);
+            }
+        });
+
+        buttonRecudirLong.setText("Reducir Longitud Máxima");
+
+        buttonBorrarCampo.setText("Borrar Campo");
+
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
+        jLabel2.setText("Menú Campos");
+
+        javax.swing.GroupLayout jIntFrameMenuCamposLayout = new javax.swing.GroupLayout(jIntFrameMenuCampos.getContentPane());
+        jIntFrameMenuCampos.getContentPane().setLayout(jIntFrameMenuCamposLayout);
+        jIntFrameMenuCamposLayout.setHorizontalGroup(
+            jIntFrameMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jIntFrameMenuCamposLayout.createSequentialGroup()
+                .addGroup(jIntFrameMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jIntFrameMenuCamposLayout.createSequentialGroup()
+                        .addContainerGap()
+                        .addGroup(jIntFrameMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(buttonRecudirLong, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonAgregarCampo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonRenombrarCampo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonCambiarTipo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonBorrarCampo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                    .addGroup(jIntFrameMenuCamposLayout.createSequentialGroup()
+                        .addGap(89, 89, 89)
+                        .addComponent(jLabel2))
+                    .addGroup(jIntFrameMenuCamposLayout.createSequentialGroup()
+                        .addGap(54, 54, 54)
+                        .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 291, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(89, Short.MAX_VALUE))
+        );
+        jIntFrameMenuCamposLayout.setVerticalGroup(
+            jIntFrameMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jIntFrameMenuCamposLayout.createSequentialGroup()
+                .addGap(8, 8, 8)
+                .addComponent(jLabel2)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(51, 51, 51)
+                .addComponent(buttonAgregarCampo)
+                .addGap(18, 18, 18)
+                .addComponent(buttonRenombrarCampo)
+                .addGap(18, 18, 18)
+                .addComponent(buttonCambiarTipo)
+                .addGap(18, 18, 18)
+                .addComponent(buttonRecudirLong)
+                .addGap(18, 18, 18)
+                .addComponent(buttonBorrarCampo)
+                .addContainerGap(110, Short.MAX_VALUE))
+        );
+
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        jPanelMenuArchivo.setBackground(new java.awt.Color(153, 204, 255));
+        jPanelMenuArchivo.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
+
+        buttonCrearArchivo.setText("Crear");
+        buttonCrearArchivo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCrearArchivoActionPerformed(evt);
+            }
+        });
+
+        buttonListarArchivo.setText("Listar");
+
+        buttonSalirArchivo.setText("Salir");
+
+        buttonGuardarArchivo.setText("Guardar");
+
+        buttonCerrarArchivo.setText("Cerrar");
+        buttonCerrarArchivo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCerrarArchivoActionPerformed(evt);
+            }
+        });
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
+        jLabel1.setText("Menú Archivo");
+
+        javax.swing.GroupLayout jPanelMenuArchivoLayout = new javax.swing.GroupLayout(jPanelMenuArchivo);
+        jPanelMenuArchivo.setLayout(jPanelMenuArchivoLayout);
+        jPanelMenuArchivoLayout.setHorizontalGroup(
+            jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
+                .addGroup(jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
+                        .addGap(15, 15, 15)
+                        .addGroup(jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(buttonCrearArchivo)
+                            .addComponent(buttonListarArchivo)
+                            .addComponent(buttonSalirArchivo)
+                            .addComponent(buttonGuardarArchivo)
+                            .addComponent(buttonCerrarArchivo)))
+                    .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
+                        .addGap(184, 184, 184)
+                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 236, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
+                        .addGap(159, 159, 159)
+                        .addComponent(jSeparator1, javax.swing.GroupLayout.PREFERRED_SIZE, 270, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(207, Short.MAX_VALUE))
+        );
+        jPanelMenuArchivoLayout.setVerticalGroup(
+            jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
+                .addGap(14, 14, 14)
+                .addComponent(jLabel1)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jSeparator1, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(38, 38, 38)
+                .addComponent(buttonCrearArchivo)
+                .addGap(18, 18, 18)
+                .addComponent(buttonListarArchivo)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(buttonGuardarArchivo)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(buttonCerrarArchivo)
+                .addGap(18, 18, 18)
+                .addComponent(buttonSalirArchivo)
+                .addContainerGap(92, Short.MAX_VALUE))
+        );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addComponent(jPanelMenuArchivo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addComponent(jPanelMenuArchivo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void buttonCrearArchivoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCrearArchivoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonCrearArchivoActionPerformed
+
+    private void buttonCambiarTipoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCambiarTipoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonCambiarTipoActionPerformed
+
+    private void buttonCerrarArchivoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCerrarArchivoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonCerrarArchivoActionPerformed
 
     /**
      * @param args the command line arguments
@@ -77,5 +238,21 @@ public class MenuArchivo extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton buttonAgregarCampo;
+    private javax.swing.JButton buttonBorrarCampo;
+    private javax.swing.JButton buttonCambiarTipo;
+    private javax.swing.JButton buttonCerrarArchivo;
+    private javax.swing.JButton buttonCrearArchivo;
+    private javax.swing.JButton buttonGuardarArchivo;
+    private javax.swing.JButton buttonListarArchivo;
+    private javax.swing.JButton buttonRecudirLong;
+    private javax.swing.JButton buttonRenombrarCampo;
+    private javax.swing.JButton buttonSalirArchivo;
+    private javax.swing.JInternalFrame jIntFrameMenuCampos;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JPanel jPanelMenuArchivo;
+    private javax.swing.JSeparator jSeparator1;
+    private javax.swing.JSeparator jSeparator2;
     // End of variables declaration//GEN-END:variables
 }
