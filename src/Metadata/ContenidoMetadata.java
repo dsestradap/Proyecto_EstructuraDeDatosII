@@ -1,6 +1,7 @@
 package Metadata;
 
 import Metadata.Campo;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import javax.swing.JOptionPane;
 
@@ -13,11 +14,15 @@ public class ContenidoMetadata {
     //llaves foraneas
     int cabeza;
 
-    enum PoliticaFit {FIRSTFIT, BESTFIT, WORSTFIT};
+    public enum PoliticaFit {FIRSTFIT, BESTFIT, WORSTFIT};
     PoliticaFit politicaFit;
     int registrosActivos;
     int registrosEliminados;
     int byteLibres;
+    final ArrayList<String> indicesPorBorrar = new ArrayList<>();
+    
+     public ContenidoMetadata() {}
+    public ContenidoMetadata(String nombreArchivo) { this.nombreArchivo = nombreArchivo; }
 
     void agregarCampo(Campo campoNuevo) {
         //VALIDAR CAMPO CUANDO SE ESTA CREANDO
@@ -75,5 +80,13 @@ public class ContenidoMetadata {
         }
     }
 
+     public void guardar(Path ruta) throws ArchivoException {
+     
+     }
+     
+     public static ContenidoMetadata cargar(Path ruta) throws ArchivoException {
+         return new ContenidoMetadata();
+     }
+    
 }
     
