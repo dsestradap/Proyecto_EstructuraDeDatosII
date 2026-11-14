@@ -8,14 +8,6 @@ public class Campo {
     boolean obligatorio;
     String valorDefecto;
     
-    /*
-    PROBANDO LAS COSAS DE GITHUB PORFIS SERVIR
-    AAAAAAAA
-    A
-    A
-    A
-    A*/
-
     public Campo(String nombre, int longitudMaxima, Tipo tipo, boolean obligatorio, String valorDefecto) {
         this.nombre = nombre;
         this.longitudMaxima = longitudMaxima;
