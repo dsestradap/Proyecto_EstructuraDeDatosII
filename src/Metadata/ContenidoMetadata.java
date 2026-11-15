@@ -3,6 +3,7 @@ package Metadata;
 import Metadata.Campo;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import javax.swing.JOptionPane;
 
 public class ContenidoMetadata {
@@ -24,14 +25,38 @@ public class ContenidoMetadata {
     public ContenidoMetadata() {}
     public ContenidoMetadata(String nombreArchivo) { this.nombreArchivo = nombreArchivo; }
 
-    String agregarCampo(Campo campoNuevo) {
-        //VALIDAR CAMPO CUANDO SE ESTA CREANDO
+    String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
+        String nombre = campoNuevo.getNombre();
+        if(nombre == null || nombre.isBlank() || nombre.isEmpty())
+            return "Error. El nombre no puede estar vacio.";
         for (int i = 0; i < campos.size(); i++) {
-            if (campoNuevo.getNombre().equalsIgnoreCase(campos.get(i).getNombre())) 
+            if (campoNuevo.getNombre().equalsIgnoreCase(nombre)) 
                 return "Error. Este campo ya ha sido agregado";
         }
+        
+        if(campoNuevo.getTipo() == null)
+            return "Error. Ingrese un tipo de dato";
+        if(campoNuevo.getTipo() == Campo.Tipo.TEXTO){
+            if(campoNuevo.getLongitudMaxima() < 0)
+                return "Error. Ingrese una longitud valida.";
+        }else if (campoNuevo.getLongitudMaxima() != 0)
+            return "Error. Solo el tipo texto tiene longitud maxima.";
+        
         //registros activos
+        if (esLlavePrimaria) {
+            if(llavePrimaria != null)
+                return "Error. Este archivo ya tiene llave primaria. Si desea cambiarla la llave primaria, agrege el campo y utilice el menu campos.";
+            if (campoNuevo.getTipo() == Campo.Tipo.BOOLEANO) 
+                return "Error. Este campo no puede ser la llave primaria.";
+            if(campoNuevo.getValorDefecto() != null)
+                return "Error. La llave primaria no puede tener valor por defecto.";
+            
+        }
         campos.add(campoNuevo);
+        if(esLlavePrimaria){
+            campoNuevo.setObligatorio(true);
+            llavePrimaria = campoNuevo;
+        }
         return "Campo agregado correctamente.";
     }
 
@@ -61,7 +86,7 @@ public class ContenidoMetadata {
             return "Error. Solo los campos tienen longitud maxima.";
         if(longitudNueva < 1)
             return "Error. Longitud invalida.";
-        if(campo.getValorDefecto().length() > longitudNueva)
+        if(campo.getValorDefecto() != null && campo.getValorDefecto().length() > longitudNueva)
             return "Error. El valor defecto no cabe en la longitud nueva.";
         //registros activos
         campo.setLongitudMaxima(longitudNueva);
@@ -123,5 +148,8 @@ public class ContenidoMetadata {
          return new ContenidoMetadata();
      }
     
+    public ArrayList<Campo> getCampos() { return campos; }
+    public Campo getLlavePrimaria() { return llavePrimaria; }
+    public String getNombreArchivo() { return nombreArchivo; }
 }
     
