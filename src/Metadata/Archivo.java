@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Metadata;
 
 import java.io.BufferedInputStream;
@@ -15,10 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 
-/**
- *
- * @author mache
- */
 public class Archivo {
     private static final byte[] FIRMA = {'M', 'D', 'B', 'D'};
     private static final int DAT_VERSION = 1;
