@@ -24,15 +24,21 @@ public class ContenidoMetadata {
     
     public ContenidoMetadata() {}
     public ContenidoMetadata(String nombreArchivo) { this.nombreArchivo = nombreArchivo; }
-
-    public String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
-        String nombre = campoNuevo.getNombre();
+    
+    private String validarNombre(String nombre, Campo campoNuevo){
         if(nombre == null || nombre.isBlank() || nombre.isEmpty())
             return "Error. El nombre no puede estar vacio.";
         for (int i = 0; i < campos.size(); i++) {
             if (campoNuevo.getNombre().equalsIgnoreCase(nombre)) 
                 return "Error. Este campo ya ha sido agregado";
         }
+        return "";
+    }
+    
+    public String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
+        String errorValidarNombre = validarNombre(campoNuevo.nombre, campoNuevo);
+        if(!errorValidarNombre.isEmpty())
+            return errorValidarNombre;
         
         if(campoNuevo.getTipo() == null)
             return "Error. Ingrese un tipo de dato";
@@ -65,11 +71,12 @@ public class ContenidoMetadata {
     }
 
     public String renombrarCampo(Campo campo, String nombreNuevo) {
-        if(!campos.contains(campo))
+        if(campo == null || !campos.contains(campo))
             return "Error. Este campo no existe.";
-        if (nombreNuevo == null || nombreNuevo.isBlank()) 
+        if (nombreNuevo == null || nombreNuevo.isBlank() || nombreNuevo.isEmpty()) 
             return "Error. Ingrese un nombre valido.";
-        
+        if(nombreNuevo.equalsIgnoreCase(campo.getNombre()))
+            return "Error. El nombre nuevo es igual al actual.";
         for (int i = 0; i < campos.size(); i++) {
             if (nombreNuevo.equalsIgnoreCase(campos.get(i).getNombre())) 
                 return "Error. Este campo ya ha sido agregado";
@@ -84,8 +91,8 @@ public class ContenidoMetadata {
     }
     
     public String reducirLongitud(Campo campo, int longitudNueva){
-        if(!campos.contains(campo))
-            return "Error. Este campo no esta contenido.";
+        if(campo == null || !campos.contains(campo))
+            return "Error. Este campo no existe.";
         if(campo.getTipo() != Campo.Tipo.TEXTO)
             return "Error. Solo los campos tienen longitud maxima.";
         if(longitudNueva < 1)
@@ -94,16 +101,25 @@ public class ContenidoMetadata {
             return "Error. El valor defecto no cabe en la longitud nueva.";
         //registros activos
         campo.setLongitudMaxima(longitudNueva);
-        return "Longitud reducida.";
+        return "Longitud reducida correctamente.";
     }
     
     public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva){
-        if(!campos.contains(campo))
+        if(campo == null || !campos.contains(campo))
             return "Error. Este campo no existe";
         if(tipoNuevo == null)
             return "Error. Elija un tipo de dato";
         if(tipoNuevo == campo.getTipo())
             return "Error. Este campo ya es este tipo.";
+        if(tipoNuevo == Campo.Tipo.TEXTO){
+            if(longitudNueva < 1)
+                return "Error. Longitud invalida";
+            else
+                longitudNueva = 0;
+        }
+        String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, campo.getValorDefecto());
+        if(!errorValorDefecto.isEmpty())
+            return errorValorDefecto;
         if(campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO)
             return "Erro. Este campo es la llave primaria, y la llave primaria no puede ser booleano";
         //llave foranea
@@ -112,16 +128,14 @@ public class ContenidoMetadata {
         
         campo.setTipo(tipoNuevo);
         campo.setLongitudMaxima(longitudNueva);
-        return "Tipo cambiado.";
+        return "Tipo cambiado correctamente.";
     }
 
     public String borrarCampo(Campo campoBorrar) {
+        if (campoBorrar == null || !campos.contains(campoBorrar)) 
+            return "Error. Este campo no esta contenido";
         if (campoBorrar == llavePrimaria) 
             return "Error. No se puede borrar la llave primaria.";
-        
-        if (!campos.contains(campoBorrar)) 
-            return "Error. Este campo no esta contenido";
-        
         //llave foranea
         //validacion fk
         //indice asociado

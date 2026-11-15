@@ -13,10 +13,10 @@
                           <EmptySpace min="-2" pref="23" max="-2" attributes="0"/>
                           <Group type="103" groupAlignment="0" max="-2" attributes="0">
                               <Component id="buttonRecudirLong1" alignment="0" max="32767" attributes="0"/>
-                              <Component id="buttonAgregarCampo1" alignment="0" max="32767" attributes="0"/>
+                              <Component id="buttonBorrarCampo1" alignment="0" max="32767" attributes="0"/>
+                              <Component id="buttonCambiarTipo1" alignment="0" max="32767" attributes="0"/>
                               <Component id="buttonRenombrarCampo1" alignment="0" max="32767" attributes="0"/>
-                              <Component id="buttonCambiarTipo1" alignment="0" min="-2" pref="169" max="-2" attributes="0"/>
-                              <Component id="buttonBorrarCampo1" alignment="0" min="-2" pref="166" max="-2" attributes="0"/>
+                              <Component id="buttonAgregarCampo1" alignment="0" max="32767" attributes="0"/>
                           </Group>
                       </Group>
                       <Group type="102" alignment="0" attributes="0">
@@ -25,7 +25,7 @@
                       </Group>
                   </Group>
                   <EmptySpace type="separate" max="-2" attributes="0"/>
-                  <Component id="jScrollPane1" pref="667" max="32767" attributes="0"/>
+                  <Component id="jScrollPane1" pref="663" max="32767" attributes="0"/>
                   <EmptySpace min="-2" pref="17" max="-2" attributes="0"/>
               </Group>
               <Group type="102" alignment="0" attributes="0">
@@ -83,6 +83,9 @@
           <Properties>
             <Property name="text" type="java.lang.String" value="Renombrar Campo"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buttonRenombrarCampo1ActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JButton" name="buttonCambiarTipo1">
           <Properties>
@@ -94,13 +97,19 @@
         </Component>
         <Component class="javax.swing.JButton" name="buttonRecudirLong1">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Reducir Longitud M&#xe1;xima"/>
+            <Property name="text" type="java.lang.String" value="Cambiar Longitud M&#xe1;xima"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buttonRecudirLong1ActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JButton" name="buttonBorrarCampo1">
           <Properties>
             <Property name="text" type="java.lang.String" value="Borrar Campo"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buttonBorrarCampo1ActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="jLabel3">
           <Properties>
@@ -401,9 +410,9 @@
                       <Component id="txtFieldValorDefectoCampos" alignment="3" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <EmptySpace type="unrelated" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="jLabel9" alignment="3" min="-2" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
                       <Component id="checkBoxLlavePrimCampo" alignment="0" min="-2" max="-2" attributes="0"/>
+                      <Component id="jLabel9" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <EmptySpace pref="13" max="32767" attributes="0"/>
                   <Group type="103" groupAlignment="3" attributes="0">
