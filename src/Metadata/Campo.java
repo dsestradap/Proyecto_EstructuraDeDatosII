@@ -1,7 +1,7 @@
 package Metadata;
 
 public class Campo {
-    enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO};
+    public enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO};
     String nombre;
     int longitudMaxima;
     Tipo tipo;
@@ -55,4 +55,45 @@ public class Campo {
     public void setValorDefecto(String valorDefecto) {
         this.valorDefecto = valorDefecto;
     }
+    
+    public static String validarValor(Tipo tipo, int longitudMax, String valor) {
+        if (valor == null) 
+            return "";
+        
+        switch (tipo) {
+            case ENTERO:
+                try {
+                    Long.parseLong(valor.trim());
+                } catch (Exception e) {
+                    return "Valor invalido.";
+                }
+                break;
+            case DECIMAL:
+                try {
+                    new java.math.BigDecimal(valor.trim());
+                } catch (Exception e) {
+                    return "Valor invalido.";
+                }
+                break;
+            case TEXTO:
+                if (valor.length() > longitudMax) {
+                    return "Valor invalido.";
+                }
+                break;
+            case FECHA:
+                try {
+                    java.time.LocalDate.parse(valor.trim());
+                } catch (Exception e) {
+                    return "Valor invalido.";
+                }
+                break;
+            case BOOLEANO:
+                if (!valor.equals("true") && !valor.equals("false")) {
+                    return "Valor invalido.";
+                }
+                break;
+        }
+        return "";
+    }
 }
+
