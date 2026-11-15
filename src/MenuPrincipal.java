@@ -1,6 +1,7 @@
 
 import Metadata.Archivo;
 import Metadata.ArchivoException;
+import javax.swing.JOptionPane;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -42,6 +43,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jLabel3 = new javax.swing.JLabel();
         jSeparator3 = new javax.swing.JSeparator();
         buttonSalir = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tablaCampos = new javax.swing.JTable();
         DialogMenuArchivo = new javax.swing.JDialog();
         buttonCrearArchivo1 = new javax.swing.JButton();
         buttonListarArchivo1 = new javax.swing.JButton();
@@ -83,6 +86,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
+        tablaCampos.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null}
+            },
+            new String [] {
+                "Nombre", "Tipo", "Longitud Máxima", "Obligatorio", "Indexado Automático"
+            }
+        ));
+        jScrollPane1.setViewportView(tablaCampos);
+
         javax.swing.GroupLayout DialogMenuCamposLayout = new javax.swing.GroupLayout(DialogMenuCampos.getContentPane());
         DialogMenuCampos.getContentPane().setLayout(DialogMenuCamposLayout);
         DialogMenuCamposLayout.setHorizontalGroup(
@@ -90,45 +106,51 @@ public class MenuPrincipal extends javax.swing.JFrame {
             .addGroup(DialogMenuCamposLayout.createSequentialGroup()
                 .addGroup(DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(DialogMenuCamposLayout.createSequentialGroup()
-                        .addGap(89, 89, 89)
-                        .addComponent(jLabel3))
-                    .addGroup(DialogMenuCamposLayout.createSequentialGroup()
-                        .addGap(54, 54, 54)
-                        .addComponent(jSeparator3, javax.swing.GroupLayout.PREFERRED_SIZE, 291, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(DialogMenuCamposLayout.createSequentialGroup()
-                        .addGap(109, 109, 109)
+                        .addGap(23, 23, 23)
                         .addGroup(DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(buttonRecudirLong1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonAgregarCampo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonRenombrarCampo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(buttonCambiarTipo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(buttonBorrarCampo1, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(55, Short.MAX_VALUE))
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuCamposLayout.createSequentialGroup()
-                .addGap(0, 0, Short.MAX_VALUE)
-                .addComponent(buttonSalir)
-                .addGap(16, 16, 16))
+                            .addComponent(buttonCambiarTipo1, javax.swing.GroupLayout.PREFERRED_SIZE, 169, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(buttonBorrarCampo1, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(DialogMenuCamposLayout.createSequentialGroup()
+                        .addGap(69, 69, 69)
+                        .addComponent(buttonSalir)))
+                .addGap(18, 18, 18)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 667, Short.MAX_VALUE)
+                .addGap(17, 17, 17))
+            .addGroup(DialogMenuCamposLayout.createSequentialGroup()
+                .addGap(277, 277, 277)
+                .addGroup(DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogMenuCamposLayout.createSequentialGroup()
+                        .addGap(35, 35, 35)
+                        .addComponent(jLabel3))
+                    .addComponent(jSeparator3, javax.swing.GroupLayout.PREFERRED_SIZE, 291, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         DialogMenuCamposLayout.setVerticalGroup(
             DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(DialogMenuCamposLayout.createSequentialGroup()
-                .addGap(8, 8, 8)
+                .addContainerGap()
                 .addComponent(jLabel3)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jSeparator3, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(38, 38, 38)
-                .addComponent(buttonAgregarCampo1)
-                .addGap(18, 18, 18)
-                .addComponent(buttonRenombrarCampo1)
-                .addGap(18, 18, 18)
-                .addComponent(buttonCambiarTipo1)
-                .addGap(18, 18, 18)
-                .addComponent(buttonRecudirLong1)
-                .addGap(18, 18, 18)
-                .addComponent(buttonBorrarCampo1)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 86, Short.MAX_VALUE)
-                .addComponent(buttonSalir)
-                .addGap(19, 19, 19))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addGroup(DialogMenuCamposLayout.createSequentialGroup()
+                        .addComponent(buttonAgregarCampo1)
+                        .addGap(18, 18, 18)
+                        .addComponent(buttonRenombrarCampo1)
+                        .addGap(18, 18, 18)
+                        .addComponent(buttonCambiarTipo1)
+                        .addGap(18, 18, 18)
+                        .addComponent(buttonRecudirLong1)
+                        .addGap(19, 19, 19)
+                        .addComponent(buttonBorrarCampo1)
+                        .addGap(18, 18, 18)
+                        .addComponent(buttonSalir))
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 253, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(46, Short.MAX_VALUE))
         );
 
         buttonCrearArchivo1.setText("Crear");
@@ -255,9 +277,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
             .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
                 .addGroup(jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
-                        .addGap(184, 184, 184)
-                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 236, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
                         .addGap(159, 159, 159)
                         .addComponent(jSeparator1, javax.swing.GroupLayout.PREFERRED_SIZE, 270, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
@@ -265,12 +284,15 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGroup(jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(buttonAbrirMenuArchivo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonAbrirMenuCampos, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(buttonAbrirMenuRegistros, javax.swing.GroupLayout.DEFAULT_SIZE, 158, Short.MAX_VALUE))))
-                .addContainerGap(207, Short.MAX_VALUE))
+                            .addComponent(buttonAbrirMenuRegistros, javax.swing.GroupLayout.DEFAULT_SIZE, 158, Short.MAX_VALUE)))
+                    .addGroup(jPanelMenuArchivoLayout.createSequentialGroup()
+                        .addGap(184, 184, 184)
+                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 277, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(175, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanelMenuArchivoLayout.createSequentialGroup()
                 .addGap(0, 0, Short.MAX_VALUE)
                 .addComponent(buttonSalirPrincipal, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(29, 29, 29))
+                .addGap(18, 18, 18))
         );
         jPanelMenuArchivoLayout.setVerticalGroup(
             jPanelMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -285,9 +307,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addComponent(buttonAbrirMenuCampos)
                 .addGap(18, 18, 18)
                 .addComponent(buttonAbrirMenuRegistros)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 140, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 131, Short.MAX_VALUE)
                 .addComponent(buttonSalirPrincipal)
-                .addGap(19, 19, 19))
+                .addGap(28, 28, 28))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -312,6 +334,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonAbrirMenuArchivoActionPerformed
 
     private void buttonAbrirMenuCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAbrirMenuCamposActionPerformed
+        if(archivo == null){
+           JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
+           return;
+        }
         DialogMenuCampos.pack();
         DialogMenuCampos.setLocationRelativeTo(this);
         DialogMenuCampos.setTitle("Menu Archivo");
@@ -474,8 +500,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JPanel jPanelMenuArchivo;
+    private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator3;
     private javax.swing.JSeparator jSeparator4;
+    private javax.swing.JTable tablaCampos;
     // End of variables declaration//GEN-END:variables
 }
