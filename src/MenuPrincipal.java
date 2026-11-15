@@ -585,7 +585,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonAgregarCampo1ActionPerformed
 
     private void buttonAceptarAgregarCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAceptarAgregarCampoActionPerformed
-        
+        String nombre = txtFieldNombreCampo.getText().trim();
+        Campo.Tipo tipo = Campo.Tipo.valueOf((String) comboBoxTipoCampo.getSelectedItem());
     }//GEN-LAST:event_buttonAceptarAgregarCampoActionPerformed
 
     private boolean guardarArchivo() {
