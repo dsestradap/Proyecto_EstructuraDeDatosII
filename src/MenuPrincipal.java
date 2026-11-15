@@ -1,7 +1,11 @@
 
 import Metadata.Archivo;
 import Metadata.ArchivoException;
+import Metadata.Campo;
+import java.util.ArrayList;
 import javax.swing.JOptionPane;
+import java.util.Vector;
+import javax.swing.table.DefaultTableModel;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -53,6 +57,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonCerrarArchivo1 = new javax.swing.JButton();
         jLabel2 = new javax.swing.JLabel();
         jSeparator4 = new javax.swing.JSeparator();
+        DialogAgregarCampos = new javax.swing.JDialog();
+        jLabel4 = new javax.swing.JLabel();
+        jSeparator2 = new javax.swing.JSeparator();
+        jLabel5 = new javax.swing.JLabel();
+        txtFieldNombreCampo = new javax.swing.JTextField();
+        comboBoxTipoCampo = new javax.swing.JComboBox<>();
+        jLabel6 = new javax.swing.JLabel();
+        togButtonObligatorioCampos = new javax.swing.JToggleButton();
+        jLabel7 = new javax.swing.JLabel();
+        jLabel8 = new javax.swing.JLabel();
+        txtFieldLonMaxCampo = new javax.swing.JTextField();
+        jLabel9 = new javax.swing.JLabel();
+        jLabel10 = new javax.swing.JLabel();
+        txtFieldValorDefectoCampos = new javax.swing.JTextField();
+        togButtonLlavePrimariaCampos = new javax.swing.JToggleButton();
+        buttonAceptarAgregarCampo = new javax.swing.JButton();
+        buttonCancelarAgregarCampo = new javax.swing.JButton();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -62,6 +83,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jSeparator1 = new javax.swing.JSeparator();
 
         buttonAgregarCampo1.setText("Agregar Campo");
+        buttonAgregarCampo1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonAgregarCampo1ActionPerformed(evt);
+            }
+        });
 
         buttonRenombrarCampo1.setText("Renombrar Campo");
 
@@ -88,15 +114,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
         tablaCampos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null},
-                {null, null, null, null, null},
-                {null, null, null, null, null},
-                {null, null, null, null, null}
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
             },
             new String [] {
-                "Nombre", "Tipo", "Longitud Máxima", "Obligatorio", "Indexado Automático"
+                "Nombre", "Tipo", "Longitud Máxima", "Obligatorio", "Llave Primaria", "Valor por Defecto"
             }
-        ));
+        ) {
+            Class[] types = new Class [] {
+                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Boolean.class, java.lang.String.class, java.lang.Boolean.class
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+        });
         jScrollPane1.setViewportView(tablaCampos);
 
         javax.swing.GroupLayout DialogMenuCamposLayout = new javax.swing.GroupLayout(DialogMenuCampos.getContentPane());
@@ -238,6 +272,132 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addGap(24, 24, 24))
         );
 
+        DialogAgregarCampos.setTitle("Menú Agregar Campo");
+
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        jLabel4.setText("Menú: Agregar Campo");
+
+        jLabel5.setText("Nombre:");
+
+        comboBoxTipoCampo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Entero", "Decimal", "Texto", "Fecha", "Booleano" }));
+        comboBoxTipoCampo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                comboBoxTipoCampoActionPerformed(evt);
+            }
+        });
+
+        jLabel6.setText("Tipo:");
+
+        jLabel7.setText("Obligatorio:");
+
+        jLabel8.setText("Lonngitud Máxima: ");
+
+        jLabel9.setText("Llave Primaria:");
+
+        jLabel10.setText("Valor Por Defecto:");
+
+        buttonAceptarAgregarCampo.setText("Aceptar");
+        buttonAceptarAgregarCampo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonAceptarAgregarCampoActionPerformed(evt);
+            }
+        });
+
+        buttonCancelarAgregarCampo.setText("Cancelar");
+        buttonCancelarAgregarCampo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCancelarAgregarCampoActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout DialogAgregarCamposLayout = new javax.swing.GroupLayout(DialogAgregarCampos.getContentPane());
+        DialogAgregarCampos.getContentPane().setLayout(DialogAgregarCamposLayout);
+        DialogAgregarCamposLayout.setHorizontalGroup(
+            DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                        .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel6)
+                            .addComponent(jLabel7))
+                        .addGap(12, 12, 12)
+                        .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                                .addGap(36, 36, 36)
+                                .addComponent(comboBoxTipoCampo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                                .addGap(33, 33, 33)
+                                .addComponent(togButtonObligatorioCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                        .addComponent(jLabel8)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(txtFieldLonMaxCampo, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                        .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel10)
+                            .addComponent(jLabel9))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(togButtonLlavePrimariaCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtFieldValorDefectoCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, DialogAgregarCamposLayout.createSequentialGroup()
+                            .addComponent(buttonAceptarAgregarCampo)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonCancelarAgregarCampo))
+                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, DialogAgregarCamposLayout.createSequentialGroup()
+                            .addComponent(jLabel5)
+                            .addGap(64, 64, 64)
+                            .addComponent(txtFieldNombreCampo, javax.swing.GroupLayout.PREFERRED_SIZE, 234, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(22, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogAgregarCamposLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel4)
+                    .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                        .addGap(24, 24, 24)
+                        .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGap(94, 94, 94))
+        );
+        DialogAgregarCamposLayout.setVerticalGroup(
+            DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(jLabel4)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(txtFieldNombreCampo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel5, javax.swing.GroupLayout.Alignment.TRAILING))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(comboBoxTipoCampo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.TRAILING))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel8)
+                    .addComponent(txtFieldLonMaxCampo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(9, 9, 9)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(jLabel7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(togButtonObligatorioCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel10)
+                    .addComponent(txtFieldValorDefectoCampos, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel9)
+                    .addComponent(togButtonLlavePrimariaCampos, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 7, Short.MAX_VALUE)
+                .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(buttonCancelarAgregarCampo)
+                    .addComponent(buttonAceptarAgregarCampo))
+                .addGap(23, 23, 23))
+        );
+
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
         jPanelMenuArchivo.setBackground(new java.awt.Color(153, 204, 255));
@@ -338,9 +498,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
            JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
            return;
         }
+        refreshTablaCampos();
         DialogMenuCampos.pack();
         DialogMenuCampos.setLocationRelativeTo(this);
-        DialogMenuCampos.setTitle("Menu Archivo");
+        DialogMenuCampos.setTitle("Menu Campos: " + archivo.getMetadata().getNombreArchivo());
         DialogMenuCampos.setVisible(true);
     }//GEN-LAST:event_buttonAbrirMenuCamposActionPerformed
 
@@ -400,6 +561,33 @@ public class MenuPrincipal extends javax.swing.JFrame {
         archivo = null;
     }//GEN-LAST:event_buttonCerrarArchivo1ActionPerformed
 
+    private void buttonCancelarAgregarCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCancelarAgregarCampoActionPerformed
+        DialogAgregarCampos.dispose();
+    }//GEN-LAST:event_buttonCancelarAgregarCampoActionPerformed
+
+    private void comboBoxTipoCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxTipoCampoActionPerformed
+        actualizarLongitudMax();
+    }//GEN-LAST:event_comboBoxTipoCampoActionPerformed
+
+    private void buttonAgregarCampo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAgregarCampo1ActionPerformed
+        txtFieldNombreCampo.setText("");
+        comboBoxTipoCampo.setSelectedIndex(0);
+        txtFieldLonMaxCampo.setText("");
+        txtFieldValorDefectoCampos.setText("");
+        togButtonLlavePrimariaCampos.setSelected(false);
+        togButtonLlavePrimariaCampos.setEnabled(archivo.getMetadata().getLlavePrimaria() == null);
+        togButtonObligatorioCampos.setSelected(false);
+        actualizarLongitudMax();
+        
+        DialogAgregarCampos.pack();
+        DialogAgregarCampos.setLocationRelativeTo(DialogMenuCampos);
+        DialogAgregarCampos.setVisible(true);
+    }//GEN-LAST:event_buttonAgregarCampo1ActionPerformed
+
+    private void buttonAceptarAgregarCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAceptarAgregarCampoActionPerformed
+        
+    }//GEN-LAST:event_buttonAceptarAgregarCampoActionPerformed
+
     private boolean guardarArchivo() {
         if (!confirmarCambios()) return true;
         if (archivo == null) {
@@ -441,6 +629,42 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return r == javax.swing.JOptionPane.NO_OPTION;
     }
+    
+    private void refreshTablaCampos(){
+        DefaultTableModel model = (DefaultTableModel) tablaCampos.getModel();
+        model.setRowCount(0);
+        if(archivo == null)
+            return;
+        Campo llavePrimaria = archivo.getMetadata().getLlavePrimaria();
+        ArrayList<Campo> campos = archivo.getMetadata().getCampos();
+        for (int i = 0; i < campos.size(); i++) {
+            Campo campo = campos.get(i);
+            Vector row = new Vector();
+            row.add(campo.getNombre());
+            row.add(campo.getTipo().name());
+            if(campo.getTipo() == Campo.Tipo.TEXTO)
+                row.add(campo.getLongitudMaxima());
+            else
+                row.add("-");
+            row.add(campo.isObligatorio());
+            row.add(campo == llavePrimaria);
+            model.addRow(row);
+        }
+    }//refresh tabla campos
+    
+    private Campo campoSeleccionado(){
+        int fila = tablaCampos.getSelectedRow();
+        if(fila < 0){
+            JOptionPane.showMessageDialog(this, "Seleccione un campo para realizar esta acción.", "Error", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
+        return archivo.getMetadata().getCampos().get(fila);
+    }
+    
+    private void actualizarLongitudMax(){
+        boolean esTexto = Campo.Tipo.TEXTO.name().equals(comboBoxTipoCampo.getSelectedIndex());
+        txtFieldLonMaxCampo.setEnabled(esTexto);
+    }
 
     /**
      * @param args the command line arguments
@@ -479,14 +703,17 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JDialog DialogAgregarCampos;
     private javax.swing.JDialog DialogMenuArchivo;
     private javax.swing.JDialog DialogMenuCampos;
     private javax.swing.JButton buttonAbrirMenuArchivo;
     private javax.swing.JButton buttonAbrirMenuCampos;
     private javax.swing.JButton buttonAbrirMenuRegistros;
+    private javax.swing.JButton buttonAceptarAgregarCampo;
     private javax.swing.JButton buttonAgregarCampo1;
     private javax.swing.JButton buttonBorrarCampo1;
     private javax.swing.JButton buttonCambiarTipo1;
+    private javax.swing.JButton buttonCancelarAgregarCampo;
     private javax.swing.JButton buttonCerrarArchivo1;
     private javax.swing.JButton buttonCrearArchivo1;
     private javax.swing.JButton buttonGuardarArchivo1;
@@ -496,14 +723,28 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonSalir;
     private javax.swing.JButton buttonSalirArchivo1;
     private javax.swing.JButton buttonSalirPrincipal;
+    private javax.swing.JComboBox<String> comboBoxTipoCampo;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabel8;
+    private javax.swing.JLabel jLabel9;
     private javax.swing.JPanel jPanelMenuArchivo;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JSeparator jSeparator1;
+    private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
     private javax.swing.JSeparator jSeparator4;
     private javax.swing.JTable tablaCampos;
+    private javax.swing.JToggleButton togButtonLlavePrimariaCampos;
+    private javax.swing.JToggleButton togButtonObligatorioCampos;
+    private javax.swing.JTextField txtFieldLonMaxCampo;
+    private javax.swing.JTextField txtFieldNombreCampo;
+    private javax.swing.JTextField txtFieldValorDefectoCampos;
     // End of variables declaration//GEN-END:variables
 }
