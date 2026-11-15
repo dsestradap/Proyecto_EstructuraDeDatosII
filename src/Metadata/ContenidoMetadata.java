@@ -25,7 +25,7 @@ public class ContenidoMetadata {
     public ContenidoMetadata() {}
     public ContenidoMetadata(String nombreArchivo) { this.nombreArchivo = nombreArchivo; }
 
-    String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
+    public String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
         String nombre = campoNuevo.getNombre();
         if(nombre == null || nombre.isBlank() || nombre.isEmpty())
             return "Error. El nombre no puede estar vacio.";
@@ -41,6 +41,10 @@ public class ContenidoMetadata {
                 return "Error. Ingrese una longitud valida.";
         }else if (campoNuevo.getLongitudMaxima() != 0)
             return "Error. Solo el tipo texto tiene longitud maxima.";
+        
+        String errorValidarValor = Campo.validarValor(campoNuevo.getTipo(), campoNuevo.getLongitudMaxima(), campoNuevo.getValorDefecto());
+        if (!errorValidarValor.isEmpty())
+            return "Error. " + errorValidarValor;
         
         //registros activos
         if (esLlavePrimaria) {
@@ -60,7 +64,7 @@ public class ContenidoMetadata {
         return "Campo agregado correctamente.";
     }
 
-    String renombrarCampo(Campo campo, String nombreNuevo) {
+    public String renombrarCampo(Campo campo, String nombreNuevo) {
         if(!campos.contains(campo))
             return "Error. Este campo no existe.";
         if (nombreNuevo == null || nombreNuevo.isBlank()) 
@@ -79,7 +83,7 @@ public class ContenidoMetadata {
         return "Campo renombrado correctamente.";
     }
     
-    String reducirLongitud(Campo campo, int longitudNueva){
+    public String reducirLongitud(Campo campo, int longitudNueva){
         if(!campos.contains(campo))
             return "Error. Este campo no esta contenido.";
         if(campo.getTipo() != Campo.Tipo.TEXTO)
@@ -93,7 +97,7 @@ public class ContenidoMetadata {
         return "Longitud reducida.";
     }
     
-    String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva){
+    public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva){
         if(!campos.contains(campo))
             return "Error. Este campo no existe";
         if(tipoNuevo == null)
@@ -111,7 +115,7 @@ public class ContenidoMetadata {
         return "Tipo cambiado.";
     }
 
-    String borrarCampo(Campo campoBorrar) {
+    public String borrarCampo(Campo campoBorrar) {
         if (campoBorrar == llavePrimaria) 
             return "Error. No se puede borrar la llave primaria.";
         
