@@ -3,8 +3,6 @@ package Metadata;
 import Metadata.Campo;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
-import javax.swing.JOptionPane;
 
 public class ContenidoMetadata {
 
@@ -57,7 +55,7 @@ public class ContenidoMetadata {
             return "Error. Ingrese un tipo de dato";
         }
         if (campoNuevo.getTipo() == Campo.Tipo.TEXTO) {
-            if (campoNuevo.getLongitudMaxima() < 0) {
+            if (campoNuevo.getLongitudMaxima() < 1 || campoNuevo.getLongitudMaxima() > 65535) {
                 return "Error. Ingrese una longitud valida.";
             }
         } else if (campoNuevo.getLongitudMaxima() != 0) {
@@ -125,6 +123,9 @@ public class ContenidoMetadata {
         if (campo.getValorDefecto() != null && campo.getValorDefecto().length() > longitudNueva) {
             return "Error. El valor defecto no cabe en la longitud nueva.";
         }
+        if (longitudNueva >= campo.getLongitudMaxima()) {
+            return "Error. La longitud nueva debe ser menor que la actual (" + campo.getLongitudMaxima() + ").";
+        }
         //registros activos
         campo.setLongitudMaxima(longitudNueva);
         return "Longitud reducida correctamente.";
@@ -183,7 +184,7 @@ public class ContenidoMetadata {
             return "Error. Este campo no existe.";
         }
         if (campo == llavePrimaria) {
-            return "Este campo ya es la llave primaria.";
+            return "Error. Este campo ya es la llave primaria.";
         }
         if (campo.getTipo() == Campo.Tipo.BOOLEANO) {
             return "Error. Este campo no puede ser la llave primaria.";
@@ -328,6 +329,10 @@ public class ContenidoMetadata {
             }
         }
         return "";
+    }
+
+    public static boolean esError(String mensaje) {
+        return mensaje.startsWith("Error");
     }
 
     public ArrayList<Campo> getCampos() {
