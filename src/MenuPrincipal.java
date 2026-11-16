@@ -2,6 +2,7 @@
 import Metadata.Archivo;
 import Metadata.ArchivoException;
 import Metadata.Campo;
+import Metadata.ContenidoMetadata;
 import java.util.ArrayList;
 import javax.swing.JOptionPane;
 import java.util.Vector;
@@ -10,14 +11,16 @@ import javax.swing.table.DefaultTableModel;
 public class MenuPrincipal extends javax.swing.JFrame {
 
     private Archivo archivo;
+
     /**
      * Creates new form MenuArchivo
      */
     public MenuPrincipal() {
         initComponents();
-        
+
         DialogMenuArchivo.setModal(true);
         DialogMenuCampos.setModal(true);
+        DialogAgregarCampos.setModal(true);
     }
 
     /**
@@ -501,9 +504,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonAbrirMenuArchivoActionPerformed
 
     private void buttonAbrirMenuCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAbrirMenuCamposActionPerformed
-        if(archivo == null){
-           JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
-           return;
+        if (archivo == null) {
+            JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
+            return;
         }
         refreshTablaCampos();
         DialogMenuCampos.pack();
@@ -513,22 +516,26 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonAbrirMenuCamposActionPerformed
 
     private void buttonCambiarTipo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCambiarTipo1ActionPerformed
-       Campo campo = campoSeleccionado();
-       if(campo == null)
-           return;
+        Campo campo = campoSeleccionado();
+        if (campo == null) {
+            return;
+        }
         Campo.Tipo[] tipos = Campo.Tipo.values();
         String[] strTipos = new String[tipos.length];
-        for (int i = 0; i < tipos.length; i++) 
+        for (int i = 0; i < tipos.length; i++) {
             strTipos[i] = tipos[i].name();
+        }
         Object tipoElegido = JOptionPane.showInputDialog(DialogMenuCampos, "Tipo nuevo para campo: " + campo.getNombre() + ": ", "Cambiar Tipo", JOptionPane.QUESTION_MESSAGE, null, strTipos, campo.getTipo().name());
-        if(tipoElegido == null)
+        if (tipoElegido == null) {
             return;
+        }
         Campo.Tipo tipoNuevo = Campo.Tipo.valueOf((String) tipoElegido);
         int longNueva = 0;
-        if(tipoNuevo == Campo.Tipo.TEXTO){
+        if (tipoNuevo == Campo.Tipo.TEXTO) {
             String longTxt = JOptionPane.showInputDialog(DialogMenuCampos, "Campos de tipo texto deben tener una longitud máxima. Ingrese la nueva longitud: ", "Nueva Longitud", JOptionPane.INFORMATION_MESSAGE);
-            if(longTxt == null)
+            if (longTxt == null) {
                 return;
+            }
             try {
                 longNueva = Integer.parseInt(longTxt.trim());
             } catch (Exception e) {
@@ -538,17 +545,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }//if tipo texto
         String mensaje = archivo.getMetadata().cambiarTipo(campo, tipoNuevo, longNueva);
         JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
-        archivo.marcarCambios();
-        refreshTablaCampos();
+        if (!ContenidoMetadata.esError(mensaje)) {
+            archivo.marcarCambios();
+            refreshTablaCampos();
+        }
     }//GEN-LAST:event_buttonCambiarTipo1ActionPerformed
 
     private void buttonSalirArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirArchivo1ActionPerformed
-        if (!confirmarCambios()) return;
+        if (!confirmarCambios()) {
+            return;
+        }
         DialogMenuArchivo.dispose();
     }//GEN-LAST:event_buttonSalirArchivo1ActionPerformed
 
     private void buttonSalirPrincipalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirPrincipalActionPerformed
-        if (!confirmarCambios()) return;
+        if (!confirmarCambios()) {
+            return;
+        }
         System.exit(0);
     }//GEN-LAST:event_buttonSalirPrincipalActionPerformed
 
@@ -557,7 +570,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonSalirActionPerformed
 
     private void buttonCrearArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCrearArchivo1ActionPerformed
-        if (!confirmarCambios()) return;
+        if (!confirmarCambios()) {
+            return;
+        }
         javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
         if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
             return;
@@ -572,7 +587,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonCrearArchivo1ActionPerformed
 
     private void buttonListarArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonListarArchivo1ActionPerformed
-        if (!confirmarCambios()) return;
+        if (!confirmarCambios()) {
+            return;
+        }
         javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
         fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos Mini DBMS (*.meta)", "meta"));
         if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
@@ -591,7 +608,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonGuardarArchivo1ActionPerformed
 
     private void buttonCerrarArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCerrarArchivo1ActionPerformed
-        if (!confirmarCambios()) return;
+        if (!confirmarCambios()) {
+            return;
+        }
         archivo = null;
     }//GEN-LAST:event_buttonCerrarArchivo1ActionPerformed
 
@@ -612,7 +631,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         checkBoxLlavePrimCampo.setEnabled(archivo.getMetadata().getLlavePrimaria() == null);
         checkBoxObligatorioCampo.setSelected(false);
         actualizarLongitudMax();
-        
+
         DialogAgregarCampos.pack();
         DialogAgregarCampos.setLocationRelativeTo(DialogMenuCampos);
         DialogAgregarCampos.setVisible(true);
@@ -622,74 +641,92 @@ public class MenuPrincipal extends javax.swing.JFrame {
         String nombre = txtFieldNombreCampo.getText().trim();
         Campo.Tipo tipo = Campo.Tipo.valueOf((String) comboBoxTipoCampo.getSelectedItem());
         int longitud = 0;
-        if(tipo == Campo.Tipo.TEXTO){
-            try{
+        if (tipo == Campo.Tipo.TEXTO) {
+            try {
                 longitud = Integer.parseInt(txtFieldLonMaxCampo.getText());
-            }catch(Exception e){
+            } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "La longitud debe ser un numero entero", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
-        
+
         String valorDefecto = txtFieldValorDefectoCampos.getText();
-        if(valorDefecto.isEmpty())
+        if (valorDefecto.isEmpty()) {
             valorDefecto = null;
-        
+        }
+
         Campo campoAgregar = new Campo(nombre, longitud, tipo, checkBoxObligatorioCampo.isSelected(), valorDefecto);
-        String mensaje = archivo.getMetadata().agregarCampo(campoAgregar,checkBoxLlavePrimCampo.isSelected());
-        
+        String mensaje = archivo.getMetadata().agregarCampo(campoAgregar, checkBoxLlavePrimCampo.isSelected());
+
         JOptionPane.showMessageDialog(DialogAgregarCampos, mensaje);
-        archivo.marcarCambios();
-        refreshTablaCampos();
+        if (!ContenidoMetadata.esError(mensaje)) {
+            archivo.marcarCambios();
+            refreshTablaCampos();
+        }
         DialogAgregarCampos.dispose();
     }//GEN-LAST:event_buttonAceptarAgregarCampoActionPerformed
 
     private void buttonRenombrarCampo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonRenombrarCampo1ActionPerformed
         Campo campo = campoSeleccionado();
-        if(campo == null)
+        if (campo == null) {
             return;
-        String nombreNuevo = JOptionPane.showInputDialog(DialogMenuCampos, "Ingrese el nombre nuevo para el campo " + campo.getNombre() + ": " , "Renombrar Campo", JOptionPane.INFORMATION_MESSAGE);
-        if (nombreNuevo != null){
+        }
+        String nombreNuevo = JOptionPane.showInputDialog(DialogMenuCampos, "Ingrese el nombre nuevo para el campo " + campo.getNombre() + ": ", "Renombrar Campo", JOptionPane.INFORMATION_MESSAGE);
+        if (nombreNuevo != null) {
             String mensaje = archivo.getMetadata().renombrarCampo(campo, nombreNuevo);
             JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
-            archivo.marcarCambios();
-            refreshTablaCampos();
+            if (!ContenidoMetadata.esError(mensaje)) {
+                archivo.marcarCambios();
+                refreshTablaCampos();
+            }
         }
     }//GEN-LAST:event_buttonRenombrarCampo1ActionPerformed
 
     private void buttonBorrarCampo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBorrarCampo1ActionPerformed
         //HACER VERIFICACION QUE EXISTAN CAMPOS??
         Campo campo = campoSeleccionado();
-        if(campo == null)
+        if (campo == null) {
             return;
+        }
         int respuesta = JOptionPane.showConfirmDialog(DialogMenuCampos, "¿Desea borrar el campo: " + campo.getNombre() + "?", "Confirmar Borrar", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
-        if (respuesta != JOptionPane.YES_OPTION) 
-            return;   
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
         String mensaje = archivo.getMetadata().borrarCampo(campo);
         JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
-        archivo.marcarCambios();
-        refreshTablaCampos();
+        if (!ContenidoMetadata.esError(mensaje)) {
+            archivo.marcarCambios();
+            refreshTablaCampos();
+        }
     }//GEN-LAST:event_buttonBorrarCampo1ActionPerformed
 
     private void buttonRecudirLong1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonRecudirLong1ActionPerformed
         Campo campo = campoSeleccionado();
-        if(campo == null)
+        if (campo == null) {
             return;
-        if(campo.getTipo() != Campo.Tipo.TEXTO)
+        }
+        if (campo.getTipo() != Campo.Tipo.TEXTO) {
             JOptionPane.showMessageDialog(DialogMenuCampos, "Solo los campos de texto tienen longitud máxima.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         String strLongMax = JOptionPane.showInputDialog(DialogMenuCampos, "Ingrese la nueva longitud máxima de " + campo.getNombre() + ": ", "Nueva Longitud Máxima", JOptionPane.INFORMATION_MESSAGE);
+        if (strLongMax == null) {
+            return;
+        }
         int nuevaLongitud;
-        try{
+        try {
             nuevaLongitud = Integer.parseInt(strLongMax.trim());
-        }catch(Exception e){
+        } catch (Exception e) {
             JOptionPane.showMessageDialog(DialogMenuCampos, "Longitud nueva invalida.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
         String mensaje = archivo.getMetadata().reducirLongitud(campo, nuevaLongitud);
         JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
-        archivo.marcarCambios();
-        refreshTablaCampos();
-        
+        if (!ContenidoMetadata.esError(mensaje)) {
+            archivo.marcarCambios();
+            refreshTablaCampos();
+        }
+
     }//GEN-LAST:event_buttonRecudirLong1ActionPerformed
 
     private boolean guardarArchivo() {
@@ -732,12 +769,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return r == javax.swing.JOptionPane.NO_OPTION;
     }
-    
-    private void refreshTablaCampos(){
+
+    private void refreshTablaCampos() {
         DefaultTableModel model = (DefaultTableModel) tablaCampos.getModel();
         model.setRowCount(0);
-        if(archivo == null)
+        if (archivo == null) {
             return;
+        }
         Campo llavePrimaria = archivo.getMetadata().getLlavePrimaria();
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         for (int i = 0; i < campos.size(); i++) {
@@ -745,30 +783,31 @@ public class MenuPrincipal extends javax.swing.JFrame {
             Vector row = new Vector();
             row.add(campo.getNombre());
             row.add(campo.getTipo().name());
-            if(campo.getTipo() == Campo.Tipo.TEXTO)
+            if (campo.getTipo() == Campo.Tipo.TEXTO) {
                 row.add(campo.getLongitudMaxima());
-            else
+            } else {
                 row.add("-");
+            }
             row.add(campo.isObligatorio());
             row.add(campo == llavePrimaria);
             model.addRow(row);
         }
     }//refresh tabla campos
-    
-    private Campo campoSeleccionado(){
+
+    private Campo campoSeleccionado() {
         int fila = tablaCampos.getSelectedRow();
-        if(fila < 0){
+        if (fila < 0) {
             JOptionPane.showMessageDialog(this, "Seleccione un campo para realizar esta acción.", "Error", JOptionPane.ERROR_MESSAGE);
             return null;
         }
         return archivo.getMetadata().getCampos().get(fila);
     }
-    
-    private void actualizarLongitudMax(){
+
+    private void actualizarLongitudMax() {
         boolean esTexto = Campo.Tipo.TEXTO.name().equals(comboBoxTipoCampo.getSelectedIndex());
         txtFieldLonMaxCampo.setEnabled(esTexto);
     }
-    
+
     /**
      * @param args the command line arguments
      */
