@@ -548,6 +548,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonSalirArchivo1ActionPerformed
 
     private void buttonSalirPrincipalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirPrincipalActionPerformed
+        if (!confirmarCambios()) return;
         System.exit(0);
     }//GEN-LAST:event_buttonSalirPrincipalActionPerformed
 
@@ -692,7 +693,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonRecudirLong1ActionPerformed
 
     private boolean guardarArchivo() {
-        if (!confirmarCambios()) return true;
         if (archivo == null) {
             return true;
         }
