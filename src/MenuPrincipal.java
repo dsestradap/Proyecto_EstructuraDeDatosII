@@ -305,7 +305,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
         jLabel7.setText("Obligatorio:");
 
-        jLabel8.setText("Lonngitud Máxima: ");
+        jLabel8.setText("Longitud Máxima: ");
 
         jLabel9.setText("Llave Primaria:");
 
