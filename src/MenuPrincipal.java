@@ -125,14 +125,29 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Boolean.class, java.lang.String.class, java.lang.Boolean.class
+                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.String.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
                 return types [columnIndex];
             }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
         });
         jScrollPane1.setViewportView(tablaCampos);
+        if (tablaCampos.getColumnModel().getColumnCount() > 0) {
+            tablaCampos.getColumnModel().getColumn(0).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(1).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(2).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(3).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(4).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(5).setResizable(false);
+        }
 
         javax.swing.GroupLayout DialogMenuCamposLayout = new javax.swing.GroupLayout(DialogMenuCampos.getContentPane());
         DialogMenuCampos.getContentPane().setLayout(DialogMenuCamposLayout);
@@ -224,7 +239,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
         });
 
         jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
-        jLabel2.setForeground(new java.awt.Color(0, 0, 0));
         jLabel2.setText("Menú Archivo");
 
         javax.swing.GroupLayout DialogMenuArchivoLayout = new javax.swing.GroupLayout(DialogMenuArchivo.getContentPane());
@@ -391,8 +405,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(checkBoxLlavePrimCampo)
-                    .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jLabel9)))
+                    .addComponent(jLabel9))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 13, Short.MAX_VALUE)
                 .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(buttonCancelarAgregarCampo)
@@ -429,7 +442,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonAbrirMenuRegistros.setText("Menu Registros");
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
-        jLabel1.setForeground(new java.awt.Color(0, 0, 0));
         jLabel1.setText("Menú Principal");
 
         javax.swing.GroupLayout jPanelMenuArchivoLayout = new javax.swing.GroupLayout(jPanelMenuArchivo);
@@ -544,9 +556,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonCambiarTipo1ActionPerformed
 
     private void buttonSalirArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirArchivo1ActionPerformed
-        if (!confirmarCambios()) {
-            return;
-        }
         DialogMenuArchivo.dispose();
     }//GEN-LAST:event_buttonSalirArchivo1ActionPerformed
 
@@ -648,7 +657,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         int longitud = 0;
         if (tipo == Campo.Tipo.TEXTO) {
             try {
-                longitud = Integer.parseInt(txtFieldLonMaxCampo.getText());
+                longitud = Integer.parseInt(txtFieldLonMaxCampo.getText().trim());
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "La longitud debe ser un numero entero", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
@@ -806,11 +815,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }
 
     private void actualizarLongitudMax() {
-        boolean esTexto ="Texto".equals(comboBoxTipoCampo.getSelectedIndex());
+        Object sel = comboBoxTipoCampo.getSelectedItem();
+        boolean esTexto = sel != null && sel.toString().equalsIgnoreCase("Texto");
         txtFieldLonMaxCampo.setEnabled(esTexto);
-        if (!esTexto) txtFieldLonMaxCampo.setText("");
+        if (!esTexto) {
+            txtFieldLonMaxCampo.setText("");
+        }
     }
-    
 
     public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(new Runnable() {
