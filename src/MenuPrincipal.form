@@ -470,7 +470,7 @@
         </Component>
         <Component class="javax.swing.JLabel" name="jLabel8">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Lonngitud M&#xe1;xima: "/>
+            <Property name="text" type="java.lang.String" value="Longitud M&#xe1;xima: "/>
           </Properties>
         </Component>
         <Component class="javax.swing.JTextField" name="txtFieldLonMaxCampo">
