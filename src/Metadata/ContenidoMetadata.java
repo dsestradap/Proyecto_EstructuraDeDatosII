@@ -104,7 +104,7 @@ public class ContenidoMetadata {
             }
         }
         String nombreViejo = campo.getNombre();
-        
+
         //indexes y llaves
         campo.setNombre(nombreNuevo);
         return "Campo renombrado correctamente.";
@@ -115,7 +115,7 @@ public class ContenidoMetadata {
             return "Error. Este campo no existe.";
         }
         if (campo.getTipo() != Campo.Tipo.TEXTO) {
-            return "Error. Solo los campos tienen longitud maxima.";
+            return "Error. Solo los campos de texto tienen longitud maxima.";
         }
         if (longitudNueva < 1) {
             return "Error. Longitud invalida.";
@@ -150,7 +150,7 @@ public class ContenidoMetadata {
         }
         String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, campo.getValorDefecto());
         if (!errorValorDefecto.isEmpty()) {
-            return errorValorDefecto;
+            return "Error" + errorValorDefecto;
         }
         if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO) {
             return "Error. Este campo es la llave primaria, y la llave primaria no puede ser booleano";
@@ -220,6 +220,7 @@ public class ContenidoMetadata {
             for (Campo c : campos) {
                 o.writeUTF(c.getNombre());
                 o.writeUTF(c.getTipo().name());
+                o.writeShort(c.getLongitudMaxima()); //longitud maxima del campo
                 o.writeBoolean(c.isObligatorio());
                 o.writeBoolean(c.getValorDefecto() != null);
                 o.writeUTF(c.getValorDefecto() == null ? "" : c.getValorDefecto());
@@ -276,10 +277,11 @@ public class ContenidoMetadata {
                 boolean tieneDefecto = in.readBoolean();
                 String defecto = in.readUTF();
                 m.campos.add(new Campo(nombre, longitud, tipo, obligatorio, tieneDefecto ? defecto : null));
-                for (Campo c : m.campos) {
-                    if (c.getNombre().equals(nombrePk)) {
-                        m.llavePrimaria = c;
-                    }
+            }
+            //busca la llave primaria una vez
+            for (Campo c : m.campos) {
+                if (c.getNombre().equals(nombrePk)) {
+                    m.llavePrimaria = c;
                 }
             }
         } catch (java.io.EOFException e) {
@@ -288,6 +290,10 @@ public class ContenidoMetadata {
             throw new ArchivoException("No existe el archivo: " + ruta.getFileName());
         } catch (java.io.IOException e) {
             throw new ArchivoException("No se pudo leer el archivo: " + e.getMessage());
+        }
+        String error = m.validar();
+        if (!error.isEmpty()) {
+            throw new ArchivoException("Metadata dañada: " + error);
         }
         return m;
     }
