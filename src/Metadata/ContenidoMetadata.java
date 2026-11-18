@@ -61,8 +61,10 @@ public class ContenidoMetadata {
         } else if (campoNuevo.getLongitudMaxima() != 0) {
             return "Error. Solo el tipo texto tiene longitud maxima.";
         }
-
-        String errorValidarValor = Campo.validarValor(campoNuevo.getTipo(), campoNuevo.getLongitudMaxima(), campoNuevo.getValorDefecto());
+        if (campoNuevo.getTipo() == Campo.Tipo.ENUM && campoNuevo.getOpciones().isEmpty()) {
+            return "Error. Un campo Enum necesita al menos una opcion.";
+        }
+        String errorValidarValor = Campo.validarValor(campoNuevo.getTipo(), campoNuevo.getLongitudMaxima(), campoNuevo.getOpciones(), campoNuevo.getValorDefecto());
         if (!errorValidarValor.isEmpty()) {
             return "Error. " + errorValidarValor;
         }
@@ -131,7 +133,7 @@ public class ContenidoMetadata {
         return "Longitud reducida correctamente.";
     }
 
-    public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva) {
+    public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva, ArrayList<String> opciones) {
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe";
         }
@@ -148,7 +150,14 @@ public class ContenidoMetadata {
         } else {
             longitudNueva = 0;
         }
-        String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, campo.getValorDefecto());
+        if (tipoNuevo == Campo.Tipo.ENUM) {
+        if (opciones == null || opciones.isEmpty()) {
+            return "Error. Un campo Enum necesita al menos una opcion.";
+        }
+    } else {
+        opciones = new ArrayList<>();
+    }
+        String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, opciones, campo.getValorDefecto());
         if (!errorValorDefecto.isEmpty()) {
             return "Error" + errorValorDefecto;
         }
@@ -161,6 +170,7 @@ public class ContenidoMetadata {
 
         campo.setTipo(tipoNuevo);
         campo.setLongitudMaxima(longitudNueva);
+        campo.setOpciones(opciones);
         return "Tipo cambiado correctamente.";
     }
 
@@ -220,6 +230,9 @@ public class ContenidoMetadata {
             for (Campo c : campos) {
                 o.writeUTF(c.getNombre());
                 o.writeUTF(c.getTipo().name());
+                if (c.getTipo() == Campo.Tipo.ENUM) {
+                    o.writeUTF(String.join(",", c.getOpciones()));
+                }
                 o.writeShort(c.getLongitudMaxima()); //longitud maxima del campo
                 o.writeBoolean(c.isObligatorio());
                 o.writeBoolean(c.getValorDefecto() != null);
@@ -271,6 +284,14 @@ public class ContenidoMetadata {
                     tipo = Campo.Tipo.valueOf(in.readUTF());
                 } catch (IllegalArgumentException e) {
                     throw new ArchivoException("Metadata dañada (tipo inválido en el campo " + i + ").");
+                }
+                ArrayList<String> ops = new ArrayList<>();
+                if (tipo == Campo.Tipo.ENUM) {
+                    for (String op : in.readUTF().split(",")) {
+                        if (!op.trim().isEmpty()) {
+                            ops.add(op.trim());
+                        }
+                    }
                 }
                 int longitud = in.readUnsignedShort();
                 boolean obligatorio = in.readBoolean();
@@ -330,7 +351,10 @@ public class ContenidoMetadata {
             if (c.getTipo() != Campo.Tipo.TEXTO && c.getLongitudMaxima() != 0) {
                 return "Solo los campos de texto tienen longitud maxima: " + c.getNombre();
             }
-            if (!Campo.validarValor(c.getTipo(), c.getLongitudMaxima(), c.getValorDefecto()).isEmpty()) {
+            if (c.getTipo() == Campo.Tipo.ENUM && c.getOpciones().isEmpty()) {
+                return "El campo " + c.getNombre() + " (Enum) no tiene tipo.";
+            }
+            if (!Campo.validarValor(c.getTipo(), c.getLongitudMaxima(), c.getOpciones(), c.getValorDefecto()).isEmpty()) {
                 return "Valor por defecto invalido en " + c.getNombre() + ".";
             }
         }

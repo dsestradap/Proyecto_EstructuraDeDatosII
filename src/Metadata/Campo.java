@@ -1,7 +1,10 @@
 package Metadata;
+import java.util.ArrayList;
+
 
 public class Campo {
-    public enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO};
+    public enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO, ENUM};
+    ArrayList<String> opciones = new ArrayList<>();;
     String nombre;
     int longitudMaxima;
     Tipo tipo;
@@ -15,6 +18,16 @@ public class Campo {
         this.obligatorio = obligatorio;
         this.valorDefecto = valorDefecto;
     }
+
+    public Campo(ArrayList<String>  opciones, String nombre, int longitudMaxima, Tipo tipo, boolean obligatorio, String valorDefecto) {
+        this.opciones = opciones;
+        this.nombre = nombre;
+        this.longitudMaxima = longitudMaxima;
+        this.tipo = tipo;
+        this.obligatorio = obligatorio;
+        this.valorDefecto = valorDefecto;
+    }
+    
 
     public String getNombre() {
         return nombre;
@@ -55,11 +68,20 @@ public class Campo {
     public void setValorDefecto(String valorDefecto) {
         this.valorDefecto = valorDefecto;
     }
-    
-    public static String validarValor(Tipo tipo, int longitudMax, String valor) {
-        if (valor == null) 
+
+    public ArrayList<String> getOpciones() {
+        return opciones;
+    }
+
+    public void setOpciones(ArrayList<String> opciones) {
+        this.opciones = opciones;
+    }
+
+    public static String validarValor(Tipo tipo, int longitudMax, ArrayList<String> opciones, String valor) {
+        if (valor == null) {
             return "";
-        
+        }
+
         switch (tipo) {
             case ENTERO:
                 try {
@@ -89,6 +111,11 @@ public class Campo {
                 break;
             case BOOLEANO:
                 if (!valor.equals("true") && !valor.equals("false")) {
+                    return "Valor invalido.";
+                }
+                break;
+            case ENUM:
+                if (opciones == null || !opciones.contains(valor.trim())) {
                     return "Valor invalido.";
                 }
                 break;
