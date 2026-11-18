@@ -126,14 +126,29 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Boolean.class, java.lang.String.class, java.lang.Boolean.class
+                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.String.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
                 return types [columnIndex];
             }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
         });
         jScrollPane1.setViewportView(tablaCampos);
+        if (tablaCampos.getColumnModel().getColumnCount() > 0) {
+            tablaCampos.getColumnModel().getColumn(0).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(1).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(2).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(3).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(4).setResizable(false);
+            tablaCampos.getColumnModel().getColumn(5).setResizable(false);
+        }
 
         javax.swing.GroupLayout DialogMenuCamposLayout = new javax.swing.GroupLayout(DialogMenuCampos.getContentPane());
         DialogMenuCampos.getContentPane().setLayout(DialogMenuCamposLayout);
@@ -573,9 +588,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonCambiarTipo1ActionPerformed
 
     private void buttonSalirArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirArchivo1ActionPerformed
-        if (!confirmarCambios()) {
-            return;
-        }
         DialogMenuArchivo.dispose();
     }//GEN-LAST:event_buttonSalirArchivo1ActionPerformed
 
