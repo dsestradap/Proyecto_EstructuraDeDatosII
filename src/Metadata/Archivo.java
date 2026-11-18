@@ -105,6 +105,10 @@ public class Archivo {
         return metadata;
     }
 
+    public Path getCarpeta() {
+        return carpeta;
+    }
+
     public boolean hayCambios() {
         return cambios;
     }
