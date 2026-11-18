@@ -14,8 +14,9 @@ public class ContenidoMetadata {
     int tamanoMinimoHueco = 24;
     ArrayList<Campo> campos = new ArrayList<>();
     Campo llavePrimaria;
+    ArrayList<Indice> indices = new ArrayList<>();
+    public static final int ORDEN_DEFECTO = 6;
 
-    //indices definidos
     //llaves foraneas
     public enum PoliticaFit {
         FIRSTFIT, BESTFIT, WORSTFIT
@@ -253,7 +254,7 @@ public class ContenidoMetadata {
                 o.writeBoolean(c.getValorDefecto() != null);
                 o.writeUTF(c.getValorDefecto() == null ? "" : c.getValorDefecto());
             }
-
+            // guardado de indices 
         } catch (java.io.IOException e) {
             throw new ArchivoException("Error de escritura: " + e.getMessage());
         }
@@ -314,7 +315,7 @@ public class ContenidoMetadata {
                 String defecto = in.readUTF();
                 m.campos.add(new Campo(ops, nombre, longitud, tipo, obligatorio, tieneDefecto ? defecto : null));
             }
-            //busca la llave primaria una vez
+            // cargado de indices
             for (Campo c : m.campos) {
                 if (c.getNombre().equals(nombrePk)) {
                     m.llavePrimaria = c;
@@ -380,19 +381,118 @@ public class ContenidoMetadata {
     }
 
     private String validarOpcionesEnum(ArrayList<String> opciones) {
-    if (opciones == null || opciones.isEmpty()) {
-        return "Error. Un campo Enum necesita al menos una opcion.";
-    }
-    for (String op : opciones) {
-        if (op == null || op.isBlank()) {
-            return "Error. Las opciones no pueden estar vacias.";
+        if (opciones == null || opciones.isEmpty()) {
+            return "Error. Un campo Enum necesita al menos una opcion.";
         }
-        if (op.contains(",")) {
-            return "Error. Las opciones no pueden contener comas.";
+        for (String op : opciones) {
+            if (op == null || op.isBlank()) {
+                return "Error. Las opciones no pueden estar vacias.";
+            }
+            if (op.contains(",")) {
+                return "Error. Las opciones no pueden contener comas.";
+            }
+        }
+        return "";
+    }
+
+    private Campo buscarCampo(String nombre) {
+        for (Campo c : campos) {
+            if (c.getNombre().equals(nombre)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    Indice buscarIndice(String nombreCampo) {
+        for (Indice ix : indices) {
+            if (ix.campo.equals(nombreCampo)) {
+                return ix;
+            }
+        }
+        return null;
+    }
+
+    private String nombreArchivoIndice(String campo) {
+        String base = nombreArchivo + "_" + campo;
+        String nombre = base + ".idx";
+        int n = 2;
+        while (existeArchivoIndice(nombre)) {
+            nombre = base + "_" + (n++) + ".idx";
+        }
+        return nombre;
+    }
+
+    private boolean existeArchivoIndice(String nombre) {
+        for (Indice ix : indices) {
+            if (ix.archivoIndice.equalsIgnoreCase(nombre)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void asegurarIndiceLlavePrimaria() {
+        Indice ix = buscarIndice(llavePrimaria.getNombre());
+        if (ix == null) {
+            indices.add(new Indice(llavePrimaria.getNombre(), ORDEN_DEFECTO, true,
+                    nombreArchivoIndice(llavePrimaria.getNombre())));
+        } else {
+            ix.unico = true;
         }
     }
-    return "";
-}
+
+    public String agregarIndice(Campo campo, int orden, boolean unico) {
+        if (campo == null || !campos.contains(campo)) {
+            return "Error. Este campo no existe.";
+        }
+        if (buscarIndice(campo.getNombre()) != null) {
+            return "Error. Este campo ya tiene un índice.";
+        }
+        if (orden < 3 || orden > 1000) {
+            return "Error. El orden del árbol B debe estar entre 3 y 1000.";
+        }
+        if (registrosActivos > 0) {
+            return "Error. Con registros existentes el índice se construye leyendo el archivo de datos.";
+        };
+
+        String archivoIdx = nombreArchivoIndice(campo.getNombre());
+        indicesPorBorrar.remove(archivoIdx);
+        indices.add(new Indice(campo.getNombre(), orden, unico, archivoIdx));
+        return "Índice creado correctamente.";
+    }
+
+    public String borrarIndice(Campo campo) {
+        if (campo == null || !campos.contains(campo)) {
+            return "Error. Este campo no existe.";
+        }
+        Indice ix = buscarIndice(campo.getNombre());
+        if (ix == null) {
+            return "Error. Este campo no tiene índice.";
+        }
+        if (campo == llavePrimaria) {
+            return "Error. El índice de la llave primaria es obligatorio y no se puede borrar.";
+        }
+
+        indicesPorBorrar.add(ix.archivoIndice);
+        indices.remove(ix);
+        return "Índice borrado correctamente.";
+    }
+
+    public String cambiarOrdenIndice(Campo campo, int ordenNuevo) {
+        if (campo == null || !campos.contains(campo)) {
+            return "Error. Este campo no existe.";
+        }
+        Indice ix = buscarIndice(campo.getNombre());
+        if (ix == null) {
+            return "Error. Este campo no tiene índice.";
+        }
+        if (ordenNuevo < 3 || ordenNuevo > 1000) {
+            return "Error. El orden del árbol B debe estar entre 3 y 1000.";
+        }
+        ix.orden = ordenNuevo;
+        return "Orden cambiado. Reconstruya el índice para aplicarlo.";
+    }
 
     public static boolean esError(String mensaje) {
         return mensaje.startsWith("Error");
