@@ -836,7 +836,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
             Campo campo = campos.get(i);
             Vector<Object> row = new Vector<>();
             row.add(campo.getNombre());
-            row.add(campo.getTipo().name());
             row.add(campo.getTipo() == Campo.Tipo.ENUM ? "ENUM " + campo.getOpciones() : campo.getTipo().name());
             row.add(campo.getTipo() == Campo.Tipo.TEXTO ? String.valueOf(campo.getLongitudMaxima()) : "-");
             row.add(campo.isObligatorio());
