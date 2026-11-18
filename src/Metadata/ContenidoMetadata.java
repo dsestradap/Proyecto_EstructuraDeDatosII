@@ -61,8 +61,16 @@ public class ContenidoMetadata {
         } else if (campoNuevo.getLongitudMaxima() != 0) {
             return "Error. Solo el tipo texto tiene longitud maxima.";
         }
-        if (campoNuevo.getTipo() == Campo.Tipo.ENUM && campoNuevo.getOpciones().isEmpty()) {
-            return "Error. Un campo Enum necesita al menos una opcion.";
+        if (campoNuevo.getTipo() == Campo.Tipo.ENUM) {
+            String errorOpciones = validarOpcionesEnum(campoNuevo.getOpciones());
+            if (!errorOpciones.isEmpty()) {
+                return errorOpciones;
+            }
+            ArrayList<String> limpias = new ArrayList<>();
+            for (String op : campoNuevo.getOpciones()) {
+                limpias.add(op.trim());
+            }
+            campoNuevo.setOpciones(limpias);
         }
         String errorValidarValor = Campo.validarValor(campoNuevo.getTipo(), campoNuevo.getLongitudMaxima(), campoNuevo.getOpciones(), campoNuevo.getValorDefecto());
         if (!errorValidarValor.isEmpty()) {
@@ -151,15 +159,22 @@ public class ContenidoMetadata {
             longitudNueva = 0;
         }
         if (tipoNuevo == Campo.Tipo.ENUM) {
-        if (opciones == null || opciones.isEmpty()) {
-            return "Error. Un campo Enum necesita al menos una opcion.";
+            String errorOpciones = validarOpcionesEnum(opciones);
+            if (!errorOpciones.isEmpty()) {
+                return errorOpciones;
+            }
+            ArrayList<String> limpias = new ArrayList<>();
+            for (String op : opciones) {
+                limpias.add(op.trim());
+            }
+            opciones = limpias;
+        } else {
+            opciones = new ArrayList<>();
         }
-    } else {
-        opciones = new ArrayList<>();
-    }
+
         String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, opciones, campo.getValorDefecto());
         if (!errorValorDefecto.isEmpty()) {
-            return "Error" + errorValorDefecto;
+            return "Error. " + errorValorDefecto;
         }
         if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO) {
             return "Error. Este campo es la llave primaria, y la llave primaria no puede ser booleano";
@@ -297,7 +312,7 @@ public class ContenidoMetadata {
                 boolean obligatorio = in.readBoolean();
                 boolean tieneDefecto = in.readBoolean();
                 String defecto = in.readUTF();
-                m.campos.add(new Campo(nombre, longitud, tipo, obligatorio, tieneDefecto ? defecto : null));
+                m.campos.add(new Campo(ops, nombre, longitud, tipo, obligatorio, tieneDefecto ? defecto : null));
             }
             //busca la llave primaria una vez
             for (Campo c : m.campos) {
@@ -351,8 +366,11 @@ public class ContenidoMetadata {
             if (c.getTipo() != Campo.Tipo.TEXTO && c.getLongitudMaxima() != 0) {
                 return "Solo los campos de texto tienen longitud maxima: " + c.getNombre();
             }
-            if (c.getTipo() == Campo.Tipo.ENUM && c.getOpciones().isEmpty()) {
-                return "El campo " + c.getNombre() + " (Enum) no tiene tipo.";
+            if (c.getTipo() == Campo.Tipo.ENUM) {
+                String errorOpciones = validarOpcionesEnum(c.getOpciones());
+                if (!errorOpciones.isEmpty()) {
+                    return "El campo " + c.getNombre() + " (Enum): " + errorOpciones.replace("Error. ", "");
+                }
             }
             if (!Campo.validarValor(c.getTipo(), c.getLongitudMaxima(), c.getOpciones(), c.getValorDefecto()).isEmpty()) {
                 return "Valor por defecto invalido en " + c.getNombre() + ".";
@@ -360,6 +378,21 @@ public class ContenidoMetadata {
         }
         return "";
     }
+
+    private String validarOpcionesEnum(ArrayList<String> opciones) {
+    if (opciones == null || opciones.isEmpty()) {
+        return "Error. Un campo Enum necesita al menos una opcion.";
+    }
+    for (String op : opciones) {
+        if (op == null || op.isBlank()) {
+            return "Error. Las opciones no pueden estar vacias.";
+        }
+        if (op.contains(",")) {
+            return "Error. Las opciones no pueden contener comas.";
+        }
+    }
+    return "";
+}
 
     public static boolean esError(String mensaje) {
         return mensaje.startsWith("Error");
