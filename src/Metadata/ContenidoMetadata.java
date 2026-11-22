@@ -14,7 +14,9 @@ public class ContenidoMetadata {
     int tamanoMinimoHueco = 24;
     ArrayList<Campo> campos = new ArrayList<>();
     Campo llavePrimaria;
-    ArrayList<Indice> indices = new ArrayList<>();  
+    ArrayList<Indice> indices = new ArrayList<>();
+    public static final int ORDEN_DEFECTO = 6;
+
     //llaves foraneas
     
     public enum PoliticaFit {
@@ -60,8 +62,18 @@ public class ContenidoMetadata {
         } else if (campoNuevo.getLongitudMaxima() != 0) {
             return "Error. Solo el tipo texto tiene longitud maxima.";
         }
-
-        String errorValidarValor = Campo.validarValor(campoNuevo.getTipo(), campoNuevo.getLongitudMaxima(), campoNuevo.getValorDefecto());
+        if (campoNuevo.getTipo() == Campo.Tipo.ENUM) {
+            String errorOpciones = validarOpcionesEnum(campoNuevo.getOpciones());
+            if (!errorOpciones.isEmpty()) {
+                return errorOpciones;
+            }
+            ArrayList<String> limpias = new ArrayList<>();
+            for (String op : campoNuevo.getOpciones()) {
+                limpias.add(op.trim());
+            }
+            campoNuevo.setOpciones(limpias);
+        }
+        String errorValidarValor = Campo.validarValor(campoNuevo.getTipo(), campoNuevo.getLongitudMaxima(), campoNuevo.getOpciones(), campoNuevo.getValorDefecto());
         if (!errorValidarValor.isEmpty()) {
             return "Error. " + errorValidarValor;
         }
@@ -130,7 +142,7 @@ public class ContenidoMetadata {
         return "Longitud reducida correctamente.";
     }
 
-    public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva) {
+    public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva, ArrayList<String> opciones) {
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe";
         }
@@ -147,9 +159,23 @@ public class ContenidoMetadata {
         } else {
             longitudNueva = 0;
         }
-        String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, campo.getValorDefecto());
+        if (tipoNuevo == Campo.Tipo.ENUM) {
+            String errorOpciones = validarOpcionesEnum(opciones);
+            if (!errorOpciones.isEmpty()) {
+                return errorOpciones;
+            }
+            ArrayList<String> limpias = new ArrayList<>();
+            for (String op : opciones) {
+                limpias.add(op.trim());
+            }
+            opciones = limpias;
+        } else {
+            opciones = new ArrayList<>();
+        }
+
+        String errorValorDefecto = Campo.validarValor(tipoNuevo, longitudNueva, opciones, campo.getValorDefecto());
         if (!errorValorDefecto.isEmpty()) {
-            return "Error" + errorValorDefecto;
+            return "Error. " + errorValorDefecto;
         }
         if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO) {
             return "Error. Este campo es la llave primaria, y la llave primaria no puede ser booleano";
@@ -160,6 +186,7 @@ public class ContenidoMetadata {
 
         campo.setTipo(tipoNuevo);
         campo.setLongitudMaxima(longitudNueva);
+        campo.setOpciones(opciones);
         return "Tipo cambiado correctamente.";
     }
 
@@ -224,6 +251,9 @@ public class ContenidoMetadata {
             for (Campo c : campos) {
                 o.writeUTF(c.getNombre());
                 o.writeUTF(c.getTipo().name());
+                if (c.getTipo() == Campo.Tipo.ENUM) {
+                    o.writeUTF(String.join(",", c.getOpciones()));
+                }
                 o.writeShort(c.getLongitudMaxima()); //longitud maxima del campo
                 o.writeBoolean(c.isObligatorio());
                 o.writeBoolean(c.getValorDefecto() != null);
@@ -237,6 +267,7 @@ public class ContenidoMetadata {
                 o.writeUTF(indice.getNombreArchivo());
             }
 
+            // guardado de indices 
         } catch (java.io.IOException e) {
             throw new ArchivoException("Error de escritura: " + e.getMessage());
         }
@@ -283,11 +314,19 @@ public class ContenidoMetadata {
                 } catch (IllegalArgumentException e) {
                     throw new ArchivoException("Metadata dañada (tipo inválido en el campo " + i + ").");
                 }
+                ArrayList<String> ops = new ArrayList<>();
+                if (tipo == Campo.Tipo.ENUM) {
+                    for (String op : in.readUTF().split(",")) {
+                        if (!op.trim().isEmpty()) {
+                            ops.add(op.trim());
+                        }
+                    }
+                }
                 int longitud = in.readUnsignedShort();
                 boolean obligatorio = in.readBoolean();
                 boolean tieneDefecto = in.readBoolean();
                 String defecto = in.readUTF();
-                m.campos.add(new Campo(nombre, longitud, tipo, obligatorio, tieneDefecto ? defecto : null));
+                m.campos.add(new Campo(ops, nombre, longitud, tipo, obligatorio, tieneDefecto ? defecto : null));
             }
             int ni = in.readUnsignedShort();
             for (int i = 0; i < ni; i++) {
@@ -308,6 +347,7 @@ public class ContenidoMetadata {
             }
             
             //busca la llave primaria una vez
+            // cargado de indices
             for (Campo c : m.campos) {
                 if (c.getNombre().equals(nombrePk)) {
                     m.llavePrimaria = c;
@@ -359,11 +399,131 @@ public class ContenidoMetadata {
             if (c.getTipo() != Campo.Tipo.TEXTO && c.getLongitudMaxima() != 0) {
                 return "Solo los campos de texto tienen longitud maxima: " + c.getNombre();
             }
-            if (!Campo.validarValor(c.getTipo(), c.getLongitudMaxima(), c.getValorDefecto()).isEmpty()) {
+            if (c.getTipo() == Campo.Tipo.ENUM) {
+                String errorOpciones = validarOpcionesEnum(c.getOpciones());
+                if (!errorOpciones.isEmpty()) {
+                    return "El campo " + c.getNombre() + " (Enum): " + errorOpciones.replace("Error. ", "");
+                }
+            }
+            if (!Campo.validarValor(c.getTipo(), c.getLongitudMaxima(), c.getOpciones(), c.getValorDefecto()).isEmpty()) {
                 return "Valor por defecto invalido en " + c.getNombre() + ".";
             }
         }
         return "";
+    }
+
+    private String validarOpcionesEnum(ArrayList<String> opciones) {
+        if (opciones == null || opciones.isEmpty()) {
+            return "Error. Un campo Enum necesita al menos una opcion.";
+        }
+        for (String op : opciones) {
+            if (op == null || op.isBlank()) {
+                return "Error. Las opciones no pueden estar vacias.";
+            }
+            if (op.contains(",")) {
+                return "Error. Las opciones no pueden contener comas.";
+            }
+        }
+        return "";
+    }
+
+    private Campo buscarCampo(String nombre) {
+        for (Campo c : campos) {
+            if (c.getNombre().equals(nombre)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    Indice buscarIndice(String nombreCampo) {
+        for (Indice ix : indices) {
+            if (ix.campo.equals(nombreCampo)) {
+                return ix;
+            }
+        }
+        return null;
+    }
+
+    private String nombreArchivoIndice(String campo) {
+        String base = nombreArchivo + "_" + campo;
+        String nombre = base + ".idx";
+        int n = 2;
+        while (existeArchivoIndice(nombre)) {
+            nombre = base + "_" + (n++) + ".idx";
+        }
+        return nombre;
+    }
+
+    private boolean existeArchivoIndice(String nombre) {
+        for (Indice ix : indices) {
+            if (ix.archivoIndice.equalsIgnoreCase(nombre)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void asegurarIndiceLlavePrimaria() {
+        Indice ix = buscarIndice(llavePrimaria.getNombre());
+        if (ix == null) {
+            indices.add(new Indice(llavePrimaria.getNombre(), ORDEN_DEFECTO, true,
+                    nombreArchivoIndice(llavePrimaria.getNombre())));
+        } else {
+            ix.unico = true;
+        }
+    }
+
+    public String agregarIndice(Campo campo, int orden, boolean unico) {
+        if (campo == null || !campos.contains(campo)) {
+            return "Error. Este campo no existe.";
+        }
+        if (buscarIndice(campo.getNombre()) != null) {
+            return "Error. Este campo ya tiene un índice.";
+        }
+        if (orden < 3 || orden > 1000) {
+            return "Error. El orden del árbol B debe estar entre 3 y 1000.";
+        }
+        if (registrosActivos > 0) {
+            return "Error. Con registros existentes el índice se construye leyendo el archivo de datos.";
+        };
+
+        String archivoIdx = nombreArchivoIndice(campo.getNombre());
+        indicesPorBorrar.remove(archivoIdx);
+        indices.add(new Indice(campo.getNombre(), orden, unico, archivoIdx));
+        return "Índice creado correctamente.";
+    }
+
+    public String borrarIndice(Campo campo) {
+        if (campo == null || !campos.contains(campo)) {
+            return "Error. Este campo no existe.";
+        }
+        Indice ix = buscarIndice(campo.getNombre());
+        if (ix == null) {
+            return "Error. Este campo no tiene índice.";
+        }
+        if (campo == llavePrimaria) {
+            return "Error. El índice de la llave primaria es obligatorio y no se puede borrar.";
+        }
+
+        indicesPorBorrar.add(ix.archivoIndice);
+        indices.remove(ix);
+        return "Índice borrado correctamente.";
+    }
+
+    public String cambiarOrdenIndice(Campo campo, int ordenNuevo) {
+        if (campo == null || !campos.contains(campo)) {
+            return "Error. Este campo no existe.";
+        }
+        Indice ix = buscarIndice(campo.getNombre());
+        if (ix == null) {
+            return "Error. Este campo no tiene índice.";
+        }
+        if (ordenNuevo < 3 || ordenNuevo > 1000) {
+            return "Error. El orden del árbol B debe estar entre 3 y 1000.";
+        }
+        ix.orden = ordenNuevo;
+        return "Orden cambiado. Reconstruya el índice para aplicarlo.";
     }
 
     public static boolean esError(String mensaje) {
