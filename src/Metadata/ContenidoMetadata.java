@@ -8,8 +8,8 @@ public class ContenidoMetadata {
 
     static final byte[] FIRMA = {'M', 'D', 'B', 'D'};
     String nombreArchivo = "";
-    static final int VERSION_ACTUAL = 1;
-    int versionFormato = 1;
+    static final int VERSION_ACTUAL = 2;
+    int versionFormato = VERSION_ACTUAL;
     long cabeza = -1;
     int tamanoMinimoHueco = 24;
     ArrayList<Campo> campos = new ArrayList<>();
@@ -89,12 +89,12 @@ public class ContenidoMetadata {
             if (campoNuevo.getValorDefecto() != null) {
                 return "Error. La llave primaria no puede tener valor por defecto.";
             }
-
         }
         campos.add(campoNuevo);
         if (esLlavePrimaria) {
             campoNuevo.setObligatorio(true);
             llavePrimaria = campoNuevo;
+            indiceLlavePrimaria(campoNuevo);
         }
         return "Campo agregado correctamente.";
     }
@@ -259,7 +259,7 @@ public class ContenidoMetadata {
                 o.writeBoolean(c.getValorDefecto() != null);
                 o.writeUTF(c.getValorDefecto() == null ? "" : c.getValorDefecto());
             }
-            o.write(indices.size());
+            o.writeShort(indices.size());
             for(Indice indice : indices){
                 o.writeUTF(indice.getCampo().getNombre());
                 o.writeShort(indice.getOrdenArbol());
@@ -267,7 +267,6 @@ public class ContenidoMetadata {
                 o.writeUTF(indice.getNombreArchivo());
             }
 
-            // guardado de indices 
         } catch (java.io.IOException e) {
             throw new ArchivoException("Error de escritura: " + e.getMessage());
         }
@@ -340,9 +339,9 @@ public class ContenidoMetadata {
                         campo = c;
                 }
                 if (campo == null)
-                    throw new ArchivoException("Metadata dañada, indice inexistente).");
+                    throw new ArchivoException("Metadata dañada, indice inexistente.");
                 if (orden < 3)
-        throw new ArchivoException("Metadata dañada, indice invalido.");
+                    throw new ArchivoException("Metadata dañada, indice invalido.");
                 m.indices.add(new Indice(campo, orden , unico, archivoIndice));
             }
             
@@ -409,6 +408,12 @@ public class ContenidoMetadata {
                 return "Valor por defecto invalido en " + c.getNombre() + ".";
             }
         }
+        Indice indiceLlavePrimaria = getIndicePorCampo(llavePrimaria);
+        if (indiceLlavePrimaria == null) 
+            return "La llave primaria no tiene indice.";
+        
+        if (!indiceLlavePrimaria.isUnico())
+            return "El indice de la llave primaria debe ser unico.";
         return "";
     }
 
@@ -427,24 +432,6 @@ public class ContenidoMetadata {
         return "";
     }
 
-    private Campo buscarCampo(String nombre) {
-        for (Campo c : campos) {
-            if (c.getNombre().equals(nombre)) {
-                return c;
-            }
-        }
-        return null;
-    }
-
-    Indice buscarIndice(String nombreCampo) {
-        for (Indice ix : indices) {
-            if (ix.campo.equals(nombreCampo)) {
-                return ix;
-            }
-        }
-        return null;
-    }
-
     private String nombreArchivoIndice(String campo) {
         String base = nombreArchivo + "_" + campo;
         String nombre = base + ".idx";
@@ -457,72 +444,25 @@ public class ContenidoMetadata {
 
     private boolean existeArchivoIndice(String nombre) {
         for (Indice ix : indices) {
-            if (ix.archivoIndice.equalsIgnoreCase(nombre)) {
+            if (ix.nombreArchivo.equalsIgnoreCase(nombre)) {
                 return true;
             }
         }
         return false;
     }
 
-    private void asegurarIndiceLlavePrimaria() {
-        Indice ix = buscarIndice(llavePrimaria.getNombre());
-        if (ix == null) {
-            indices.add(new Indice(llavePrimaria.getNombre(), ORDEN_DEFECTO, true,
-                    nombreArchivoIndice(llavePrimaria.getNombre())));
-        } else {
-            ix.unico = true;
-        }
-    }
-
-    public String agregarIndice(Campo campo, int orden, boolean unico) {
-        if (campo == null || !campos.contains(campo)) {
-            return "Error. Este campo no existe.";
-        }
-        if (buscarIndice(campo.getNombre()) != null) {
-            return "Error. Este campo ya tiene un índice.";
-        }
-        if (orden < 3 || orden > 1000) {
-            return "Error. El orden del árbol B debe estar entre 3 y 1000.";
-        }
-        if (registrosActivos > 0) {
-            return "Error. Con registros existentes el índice se construye leyendo el archivo de datos.";
-        };
-
-        String archivoIdx = nombreArchivoIndice(campo.getNombre());
-        indicesPorBorrar.remove(archivoIdx);
-        indices.add(new Indice(campo.getNombre(), orden, unico, archivoIdx));
-        return "Índice creado correctamente.";
-    }
-
-    public String borrarIndice(Campo campo) {
-        if (campo == null || !campos.contains(campo)) {
-            return "Error. Este campo no existe.";
-        }
-        Indice ix = buscarIndice(campo.getNombre());
-        if (ix == null) {
-            return "Error. Este campo no tiene índice.";
-        }
-        if (campo == llavePrimaria) {
-            return "Error. El índice de la llave primaria es obligatorio y no se puede borrar.";
-        }
-
-        indicesPorBorrar.add(ix.archivoIndice);
-        indices.remove(ix);
-        return "Índice borrado correctamente.";
-    }
-
     public String cambiarOrdenIndice(Campo campo, int ordenNuevo) {
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe.";
         }
-        Indice ix = buscarIndice(campo.getNombre());
+        Indice ix = getIndicePorCampo(campo);
         if (ix == null) {
             return "Error. Este campo no tiene índice.";
         }
         if (ordenNuevo < 3 || ordenNuevo > 1000) {
             return "Error. El orden del árbol B debe estar entre 3 y 1000.";
         }
-        ix.orden = ordenNuevo;
+        ix.ordenArbol = ordenNuevo;
         return "Orden cambiado. Reconstruya el índice para aplicarlo.";
     }
 
@@ -564,7 +504,7 @@ public class ContenidoMetadata {
             return "Error. Este campo ya tiene un indice.";
         if(ordenArbol < 3)
             return "Error. El orden no puede ser menor que 3.";
-        String archivoIndice = campo.getNombre() + '_' + nombreArchivo + ".ind";
+        String archivoIndice = nombreArchivoIndice(campo.getNombre());
         indices.add(new Indice(campo, ordenArbol, unico, archivoIndice));
         return "Indice creado correctamente.";
     }
@@ -581,11 +521,11 @@ public class ContenidoMetadata {
     
     public void indiceLlavePrimaria(Campo llavePrimaria){
         Indice actual = getIndicePorCampo(llavePrimaria);
-        if(llavePrimaria != null){
+        if(actual != null){
             if(actual.isUnico())
                 return;
             indices.remove(actual);
         }
-        crearIndice(llavePrimaria, 6, true); //6 es valor defecto
+        crearIndice(llavePrimaria, ORDEN_DEFECTO, true);
     }
 }

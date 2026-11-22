@@ -2,31 +2,31 @@
 package Metadata;
 
 public class Indice {
-    String campo;            
-    int orden;               
+    Campo campo;            
+    int ordenArbol;               
     boolean unico;          
-    String archivoIndice;   
+    String nombreArchivo;   
 
-    public Indice(String campo, int orden, boolean unico, String archivoIndice) {
+    public Indice(Campo campo, int ordenArbol, boolean unico, String nombreArchivo) {
         this.campo = campo;
-        this.orden = orden;
+        this.ordenArbol = ordenArbol;
         this.unico = unico;
-        this.archivoIndice = archivoIndice;
+        this.nombreArchivo = nombreArchivo;
     }
 
-    public String getCampo() {
+    public Campo getCampo() {
         return campo;
     }
 
-    public int getOrden() {
-        return orden;
+    public int getOrdenArbol() {
+        return ordenArbol;
     }
 
     public boolean isUnico() {
         return unico;
     }
 
-    public String getArchivoIndice() {
-        return archivoIndice;
+    public String getNombreArchivo() {
+        return nombreArchivo;
     }
 }
