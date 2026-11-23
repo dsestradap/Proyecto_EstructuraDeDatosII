@@ -528,4 +528,13 @@ public class ContenidoMetadata {
         }
         crearIndice(llavePrimaria, ORDEN_DEFECTO, true);
     }
-}
+
+    public ArrayList<Indice> getIndices() {
+        return indices;
+    }
+
+    public ArrayList<String> getIndicesPorBorrar() {
+        return indicesPorBorrar;
+    }
+    
+}//contenido metadata class
