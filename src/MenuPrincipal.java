@@ -71,6 +71,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonCrearIndice = new javax.swing.JButton();
         buttonBorrarIndice = new javax.swing.JButton();
         buttonCambiarOrIndice = new javax.swing.JButton();
+        buttonSalirMenuIndices = new javax.swing.JButton();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -498,6 +499,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
+        buttonSalirMenuIndices.setText("Salir");
+        buttonSalirMenuIndices.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonSalirMenuIndicesActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout DialogMenuIndicesLayout = new javax.swing.GroupLayout(DialogMenuIndices.getContentPane());
         DialogMenuIndices.getContentPane().setLayout(DialogMenuIndicesLayout);
         DialogMenuIndicesLayout.setHorizontalGroup(
@@ -509,7 +517,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGroup(DialogMenuIndicesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(buttonCambiarOrIndice, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonBorrarIndice, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(buttonCrearIndice, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(buttonCrearIndice, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(buttonSalirMenuIndices, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addGap(18, 18, 18)
                         .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 557, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
@@ -525,20 +534,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
             DialogMenuIndicesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuIndicesLayout.createSequentialGroup()
                 .addContainerGap(11, Short.MAX_VALUE)
+                .addComponent(jLabel11)
+                .addGap(6, 6, 6)
+                .addComponent(jSeparator5, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(DialogMenuIndicesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuIndicesLayout.createSequentialGroup()
-                        .addComponent(jLabel11)
-                        .addGap(6, 6, 6)
-                        .addComponent(jSeparator5, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
+                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(50, 50, 50))
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuIndicesLayout.createSequentialGroup()
                         .addComponent(buttonCrearIndice)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(buttonBorrarIndice)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(buttonCambiarOrIndice)))
-                .addGap(50, 50, 50))
+                        .addComponent(buttonCambiarOrIndice)
+                        .addGap(38, 38, 38)
+                        .addComponent(buttonSalirMenuIndices)
+                        .addGap(29, 29, 29))))
         );
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -952,18 +964,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
             if(archivo.getMetadata().getIndicePorCampo(campos.get(i)) == null)
                 sinIndice.add(campos.get(i));
         }
-        if(sinIndice.isEmpty()){
+        if (sinIndice.isEmpty()) {
             JOptionPane.showMessageDialog(DialogMenuIndices, "Todos los campos ya tienen un indice", "Error", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        Object campoElegido = JOptionPane.showInputDialog(DialogMenuIndices, "Campo a indexar:", "Crear Indice", JOptionPane.QUESTION_MESSAGE, null, sinIndice.toArray(), sinIndice.get(0));
-        if (campoElegido == null) 
+        Campo campo = (Campo) JOptionPane.showInputDialog(DialogMenuIndices, "Campo a indexar:", "Crear Indice", JOptionPane.QUESTION_MESSAGE, null, sinIndice.toArray(new Campo[0]), sinIndice.get(0));
+        if (campo == null) {
             return;
-        Campo campo = archivo.getMetadata().buscarCampo((String) campoElegido);
-        
+        }
+
         String strOrden = JOptionPane.showInputDialog(DialogMenuIndices, "Orden del arbol B:", String.valueOf(ContenidoMetadata.ORDEN_DEFECTO));
-        if (strOrden == null) 
+        if (strOrden == null) {
             return;
+        }
         int orden;
         try {
             orden = Integer.parseInt(strOrden.trim());
@@ -971,7 +984,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuIndices, "El orden debe ser un numero entero.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        
+
         int unico = JOptionPane.showConfirmDialog(DialogMenuIndices, "¿El índice es unico", "Tipo de Indice", JOptionPane.YES_NO_OPTION);
         if (unico == JOptionPane.CLOSED_OPTION) {
             return;
@@ -1001,6 +1014,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
             refreshTablaIndices();
         }
     }//GEN-LAST:event_buttonBorrarIndiceActionPerformed
+
+    private void buttonSalirMenuIndicesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirMenuIndicesActionPerformed
+        DialogMenuIndices.dispose();
+    }//GEN-LAST:event_buttonSalirMenuIndicesActionPerformed
     private void refreshTablaIndices(){
         DefaultTableModel model = (DefaultTableModel) tablaIndices.getModel();
         model.setRowCount(0);
@@ -1144,6 +1161,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonRenombrarCampo1;
     private javax.swing.JButton buttonSalir;
     private javax.swing.JButton buttonSalirArchivo1;
+    private javax.swing.JButton buttonSalirMenuIndices;
     private javax.swing.JButton buttonSalirPrincipal;
     private javax.swing.JCheckBox checkBoxLlavePrimCampo;
     private javax.swing.JCheckBox checkBoxObligatorioCampo;

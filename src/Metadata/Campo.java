@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 public class Campo {
     public enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO, ENUM};
-    ArrayList<String> opciones = new ArrayList<>();;
+    ArrayList<String> opciones = new ArrayList<>();
     String nombre;
     int longitudMaxima;
     Tipo tipo;
@@ -122,5 +122,9 @@ public class Campo {
         }
         return "";
     }
-}
 
+    @Override
+    public String toString() {
+        return nombre;
+    }
+}
