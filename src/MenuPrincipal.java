@@ -102,7 +102,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
-        buttonRecudirLong1.setText("Cambiar Longitud Máxima");
+        buttonRecudirLong1.setText("Reducir Longitud Máxima");
         buttonRecudirLong1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 buttonRecudirLong1ActionPerformed(evt);
@@ -180,7 +180,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGap(69, 69, 69)
                         .addComponent(buttonSalir)))
                 .addGap(18, 18, 18)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 790, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 795, Short.MAX_VALUE)
                 .addContainerGap())
             .addGroup(DialogMenuCamposLayout.createSequentialGroup()
                 .addGap(322, 322, 322)
@@ -520,12 +520,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGap(18, 18, 18)
                         .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 557, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
-                        .addGap(228, 228, 228)
-                        .addGroup(DialogMenuIndicesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
-                                .addGap(29, 29, 29)
-                                .addComponent(jLabel11))
-                            .addComponent(jSeparator5, javax.swing.GroupLayout.PREFERRED_SIZE, 196, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                        .addGap(250, 250, 250)
+                        .addComponent(jSeparator5, javax.swing.GroupLayout.PREFERRED_SIZE, 196, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
+                        .addGap(276, 276, 276)
+                        .addComponent(jLabel11)))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         DialogMenuIndicesLayout.setVerticalGroup(
@@ -533,21 +532,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuIndicesLayout.createSequentialGroup()
                 .addContainerGap(11, Short.MAX_VALUE)
                 .addComponent(jLabel11)
-                .addGap(6, 6, 6)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jSeparator5, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGroup(DialogMenuIndicesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(DialogMenuIndicesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(DialogMenuIndicesLayout.createSequentialGroup()
-                        .addGap(53, 53, 53)
-                        .addComponent(buttonCrearIndice)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(buttonCrearIndice, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
                         .addComponent(buttonBorrarIndice)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGap(18, 18, 18)
                         .addComponent(buttonCambiarOrIndice)
-                        .addGap(38, 38, 38)
-                        .addComponent(buttonSalirMenuIndices)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(buttonSalirMenuIndices))
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(50, 50, 50))
         );
 
@@ -819,7 +816,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             try {
                 longitud = Integer.parseInt(txtFieldLonMaxCampo.getText());
             } catch (Exception e) {
-                JOptionPane.showMessageDialog(this, "La longitud debe ser un numero entero", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "La longitud debe ser un número entero", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
@@ -829,7 +826,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 if (!linea.trim().isEmpty()) opciones.add(linea.trim());
             }
             if (opciones.isEmpty()) {
-                JOptionPane.showMessageDialog(DialogAgregarCampos, "Ingrese al menos una opción.", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(DialogAgregarCampos, "Ingrese al menos dos opción.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
@@ -983,7 +980,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
 
-        int unico = JOptionPane.showConfirmDialog(DialogMenuIndices, "¿El índice es unico", "Tipo de Indice", JOptionPane.YES_NO_OPTION);
+        int unico = JOptionPane.showConfirmDialog(DialogMenuIndices, "¿El índice es unico?", "Tipo de Indice", JOptionPane.YES_NO_OPTION);
         if (unico == JOptionPane.CLOSED_OPTION) {
             return;
         }
