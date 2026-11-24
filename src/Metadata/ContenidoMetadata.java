@@ -3,7 +3,6 @@ package Metadata;
 import Metadata.Campo;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.io.RandomAccessFile;
 
 public class ContenidoMetadata {
 
@@ -11,7 +10,7 @@ public class ContenidoMetadata {
     String nombreArchivo = "";
     static final int VERSION_ACTUAL = 2;
     int versionFormato = VERSION_ACTUAL;
-    long cabeza = -1;
+    int cabeza = -1;
     int tamanoMinimoHueco = 24;
     ArrayList<Campo> campos = new ArrayList<>();
     Campo llavePrimaria;
@@ -29,7 +28,8 @@ public class ContenidoMetadata {
     long byteLibres;
     final ArrayList<String> indicesPorBorrar = new ArrayList<>();
 
-    public ContenidoMetadata() {}
+    public ContenidoMetadata() {
+    }
 
     public ContenidoMetadata(String nombreArchivo) {
         this.nombreArchivo = nombreArchivo;
@@ -38,6 +38,9 @@ public class ContenidoMetadata {
     private String validarNombre(String nombre, Campo campoNuevo) {
         if (nombre == null || nombre.isBlank() || nombre.isEmpty()) {
             return "Error. El nombre no puede estar vacio.";
+        }
+        if (!nombre.matches("[A-Za-z][A-Za-z0-9_]*")) {
+            return "Error. Use solo letras, números y guion bajo (sin espacios ni acentos), y debe empezar con una letra.";
         }
         for (Campo c : campos) {
             if (c.getNombre().equalsIgnoreCase(nombre)) {
@@ -57,6 +60,7 @@ public class ContenidoMetadata {
             return "Error. Ingrese un tipo de dato";
         }
         if (campoNuevo.getTipo() == Campo.Tipo.TEXTO) {
+            //65535 es el numero mas grande que sabe en 16 bits
             if (campoNuevo.getLongitudMaxima() < 1 || campoNuevo.getLongitudMaxima() > 65535) {
                 return "Error. Ingrese una longitud valida.";
             }
@@ -115,7 +119,6 @@ public class ContenidoMetadata {
                 return "Error. Este campo ya ha sido agregado";
             }
         }
-        String nombreViejo = campo.getNombre();
 
         //indexes y llaves
         campo.setNombre(nombreNuevo);
@@ -201,30 +204,13 @@ public class ContenidoMetadata {
         //llave foranea
         //validacion fk
         Indice indice = getIndicePorCampo(campoBorrar);
-        if(indice != null){
+        if (indice != null) {
             indices.remove(indice);
             indicesPorBorrar.add(indice.getNombreArchivo());
         }
 
         campos.remove(campoBorrar);
         return "Campo borrado correctamente.";
-    }
-
-    public String crearLlavePrimaria(Campo campo) {
-        if (!campos.contains(campo)) {
-            return "Error. Este campo no existe.";
-        }
-        if (campo == llavePrimaria) {
-            return "Error. Este campo ya es la llave primaria.";
-        }
-        if (campo.getTipo() == Campo.Tipo.BOOLEANO) {
-            return "Error. Este campo no puede ser la llave primaria.";
-        }
-        //indices
-        campo.setObligatorio(true);
-        llavePrimaria = campo;
-        indiceLlavePrimaria(campo);
-        return "Llave primaria creada.";
     }
 
     public void guardar(Path ruta) throws ArchivoException {
@@ -236,7 +222,7 @@ public class ContenidoMetadata {
         Path tmp = java.nio.file.Paths.get(ruta.toString() + ".tmp");
         // guardado temporal del archivo por cualquier error
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(tmp.toFile(), "rw")) {
-            raf.setLength(0); 
+            raf.setLength(0);
             raf.seek(0);
             raf.write(FIRMA);
             raf.writeShort(versionFormato);
@@ -248,7 +234,7 @@ public class ContenidoMetadata {
             raf.writeLong(registrosEliminados);
             raf.writeLong(byteLibres);
             raf.writeUTF(llavePrimaria.getNombre());
-            
+
             raf.writeShort(campos.size());
             for (Campo c : campos) {
                 raf.writeUTF(c.getNombre());
@@ -262,7 +248,7 @@ public class ContenidoMetadata {
                 raf.writeUTF(c.getValorDefecto() == null ? "" : c.getValorDefecto());
             }
             raf.writeShort(indices.size());
-            for(Indice indice : indices){
+            for (Indice indice : indices) {
                 raf.writeUTF(indice.getCampo().getNombre());
                 raf.writeShort(indice.getOrdenArbol());
                 raf.writeBoolean(indice.isUnico());
@@ -282,14 +268,14 @@ public class ContenidoMetadata {
     public static ContenidoMetadata cargar(Path ruta) throws ArchivoException {
         ContenidoMetadata m = new ContenidoMetadata();
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "r")) {
-            if (raf.length() < 6) { 
-                throw new ArchivoException("El archivo no es compatible o esta danado.");
+            if (raf.length() < 6) {
+                throw new ArchivoException("El archivo no es compatible o esta dañado.");
             }
             raf.seek(0);
             byte[] firma = new byte[4];
             raf.readFully(firma);
             if (!java.util.Arrays.equals(firma, FIRMA)) {
-                throw new ArchivoException("El archivo no es compatible o esta danado.");
+                throw new ArchivoException("El archivo no es compatible o esta dañado.");
             }
             m.versionFormato = raf.readUnsignedShort();
             if (m.versionFormato != VERSION_ACTUAL) {
@@ -303,7 +289,7 @@ public class ContenidoMetadata {
                 throw new ArchivoException("Metadata dañada (política inválida).");
             }
             m.tamanoMinimoHueco = raf.readInt();
-            m.cabeza = raf.readLong();
+            m.cabeza = raf.readInt();
             m.registrosActivos = raf.readLong();
             m.registrosEliminados = raf.readLong();
             m.byteLibres = raf.readLong();
@@ -339,17 +325,20 @@ public class ContenidoMetadata {
                 boolean unico = raf.readBoolean();
                 String archivoIndice = raf.readUTF();
                 Campo campo = null;
-                for(Campo c : m.campos){
-                    if(c.getNombre().equals(nombreCampo))
+                for (Campo c : m.campos) {
+                    if (c.getNombre().equals(nombreCampo)) {
                         campo = c;
+                    }
                 }
-                if (campo == null)
+                if (campo == null) {
                     throw new ArchivoException("Metadata dañada, indice inexistente.");
-                if (orden < 3)
+                }
+                if (orden < 3) {
                     throw new ArchivoException("Metadata dañada, indice invalido.");
-                m.indices.add(new Indice(campo, orden , unico, archivoIndice));
+                }
+                m.indices.add(new Indice(campo, orden, unico, archivoIndice));
             }
-      
+
             //busca la llave primaria una vez
             for (Campo c : m.campos) {
                 if (c.getNombre().equals(nombrePk)) {
@@ -447,8 +436,8 @@ public class ContenidoMetadata {
     }
 
     private String validarOpcionesEnum(ArrayList<String> opciones) {
-        if (opciones == null || opciones.isEmpty()) {
-            return "Error. Un campo Enum necesita al menos una opcion.";
+        if (opciones == null || opciones.size() < 2) {
+            return "Error. Un campo Enum necesita al menos dos opcion.";
         }
         for (String op : opciones) {
             if (op == null || op.isBlank()) {
@@ -511,43 +500,51 @@ public class ContenidoMetadata {
     public String getNombreArchivo() {
         return nombreArchivo;
     }
-    
-    public Indice getIndicePorCampo(Campo campo){
+
+    public Indice getIndicePorCampo(Campo campo) {
         for (int i = 0; i < indices.size(); i++) {
-            if(indices.get(i).getCampo() == campo)
+            if (indices.get(i).getCampo() == campo) {
                 return indices.get(i);
+            }
         }
         return null;
     }
-    public Campo buscarCampo(String nombre){
+
+    public Campo buscarCampo(String nombre) {
         for (int i = 0; i < campos.size(); i++) {
-            if(campos.get(i).getNombre().equalsIgnoreCase(nombre))
+            if (campos.get(i).getNombre().equalsIgnoreCase(nombre)) {
                 return campos.get(i);
+            }
         }
         return null;
     }
-    
-    public String crearIndice(Campo campo, int ordenArbol, boolean unico){
-        if(campo == null || !campos.contains(campo))
+
+    public String crearIndice(Campo campo, int ordenArbol, boolean unico) {
+        if (campo == null || !campos.contains(campo)) {
             return "Error. El campo no existe.";
-        if(getIndicePorCampo(campo) != null)
+        }
+        if (getIndicePorCampo(campo) != null) {
             return "Error. Este campo ya tiene un indice.";
-        if(ordenArbol < 3 || ordenArbol > 1000)
+        }
+        if (ordenArbol < 3 || ordenArbol > 1000) {
             return "Error. El orden debe estar entre 3 y 1000.";
+        }
         if (registrosActivos > 0) {
-        return "Error. Con registros existentes el indice se construye leyendo el archivo de datos.";
-    }
+            return "Error. Con registros existentes el indice se construye leyendo el archivo de datos.";
+        }
         String archivoIndice = nombreArchivoIndice(campo.getNombre());
         indicesPorBorrar.remove(archivoIndice);
         indices.add(new Indice(campo, ordenArbol, unico, archivoIndice));
         return "Indice creado correctamente.";
     }
-    
-    public String borrarIndice(Indice indice){
-        if (indice == null || !indices.contains(indice))
+
+    public String borrarIndice(Indice indice) {
+        if (indice == null || !indices.contains(indice)) {
             return "Error. El indice no existe.";
-        if(indice.getCampo() == llavePrimaria)
+        }
+        if (indice.getCampo() == llavePrimaria) {
             return "Error. No se puede borrar el indice de la llave primaria.";
+        }
         indices.remove(indice);
         indicesPorBorrar.add(indice.getNombreArchivo());
         return "Indice eliminado correctamente";
@@ -569,5 +566,14 @@ public class ContenidoMetadata {
     public ArrayList<String> getIndicesPorBorrar() {
         return indicesPorBorrar;
     }
-    
+
+    public static String validar(int orden) {
+        if (orden < 4) {
+            return "El orden debe ser al menos 4.";
+        }
+        if (orden % 2 != 0) {
+            return "El oden debe ser par(4, 6, 8, ...).";
+        }
+        return "";
+    }
 }//contenido metadata class

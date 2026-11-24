@@ -85,38 +85,45 @@ public class Campo {
         switch (tipo) {
             case ENTERO:
                 try {
-                    Long.parseLong(valor.trim());
+                    long n = Long.parseLong(valor.trim());
+                    if(n<0){
+                        return "Valor inválido. No se permiten números negativos. Ejemplo: 25.";
+                    }
                 } catch (Exception e) {
-                    return "Valor invalido.";
+                    return "Valor inválido. Ejemplo: 25 o 90.";
                 }
                 break;
             case DECIMAL:
                 try {
-                    new java.math.BigDecimal(valor.trim());
+                    double d = Double.parseDouble(valor.trim());
+                    if(d<0){
+                        return "Valor inválido. No se permiten números negativos. Ejemplo: 3.14.";
+                    }
+                    //new java.math.BigDecimal(valor.trim());
                 } catch (Exception e) {
-                    return "Valor invalido.";
+                    return "Valor inválido. Ejemplo: 2.14 o 3.15";
                 }
                 break;
             case TEXTO:
                 if (valor.length() > longitudMax) {
-                    return "Valor invalido.";
+                    return "Valor inválido. Máximo de caracteres: " + longitudMax + ". Ejemplo: información.";
                 }
                 break;
             case FECHA:
                 try {
                     java.time.LocalDate.parse(valor.trim());
                 } catch (Exception e) {
-                    return "Valor invalido.";
+                    return "Valor inválido. Formato valido: AAAA-MM-DD (Ejemplo: 2026-08-21)";
                 }
                 break;
             case BOOLEANO:
                 if (!valor.equals("true") && !valor.equals("false")) {
-                    return "Valor invalido.";
+                    return "Valor inválido. Opciones validas: true o false";
                 }
                 break;
             case ENUM:
                 if (opciones == null || !opciones.contains(valor.trim())) {
-                    return "Valor invalido.";
+                    return "Valor inválido. Debe ser una de las opciones: "+opciones ;
                 }
                 break;
         }
