@@ -572,7 +572,7 @@ public class ContenidoMetadata {
             return "El orden debe ser al menos 4.";
         }
         if (orden % 2 != 0) {
-            return "El oden debe ser par(4, 6, 8, ...).";
+            return "El orden debe ser par(4, 6, 8, ...).";
         }
         return "";
     }

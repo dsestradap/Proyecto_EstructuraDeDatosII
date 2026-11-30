@@ -1,6 +1,6 @@
 package Metadata;
 import java.util.ArrayList;
-
+import java.math.BigDecimal;
 
 public class Campo {
     public enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO, ENUM};
@@ -129,8 +129,22 @@ public class Campo {
         }
         return "";
     }
-
+    public static int comparar(Tipo tipo, String a, String b){
+        switch(tipo){
+            case ENTERO:
+                return Integer.compare(Integer.parseInt(a.trim()), Integer.parseInt(b.trim()));
+            case DECIMAL:
+                return new java.math.BigDecimal(a.trim()).compareTo(new java.math.BigDecimal(b.trim()));
+            case FECHA:
+                return java.time.LocalDate.parse(a.trim()).compareTo(java.time.LocalDate.parse(b.trim()));
+            case BOOLEANO:
+                return Boolean.compare(Boolean.parseBoolean(a.trim()), Boolean.parseBoolean(b.trim()));
+            default:
+                return a.compareTo(b);
+        }
+    }//comparar
     @Override
+    
     public String toString() {
         return nombre;
     }
