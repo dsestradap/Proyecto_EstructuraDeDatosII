@@ -8,10 +8,7 @@ import java.util.Arrays;
 import java.io.RandomAccessFile;
 
 public class Archivo {
-    private static final byte[] FIRMA = {'M', 'D', 'B', 'D'};
-    private static final int DAT_VERSION = 1;
-    private static final int DAT_ENCABEZADO = 16;
-
+    
     private final Path carpeta;
     private final String base;
     private final ContenidoMetadata metadata;
@@ -38,53 +35,28 @@ public class Archivo {
             throw new ArchivoException("La carpeta no existe.");
         }
         Path dir = carpeta.toPath();
-        if (Files.exists(dir.resolve(nombre + ".meta")) || Files.exists(dir.resolve(nombre + ".dat"))) {
+        if (Files.exists(dir.resolve(nombre + ".dat"))) {
             throw new ArchivoException("Ya existe un archivo con ese nombre en esa carpeta.");
         }
         return new Archivo(dir, nombre, new ContenidoMetadata(nombre), true);
     }
 
-    public static Archivo abrir(File archivoMeta) throws ArchivoException {
-        String nombre = archivoMeta.getName();
-        if (!nombre.endsWith(".meta")) {
-            throw new ArchivoException("Seleccione un archivo .meta.");
+    public static Archivo abrir(File archivoDat) throws ArchivoException {
+        String nombre = archivoDat.getName();
+        if (!nombre.endsWith(".dat")) {
+            throw new ArchivoException("Seleccione un archivo .dat.");
         }
-        String base = nombre.substring(0, nombre.length() - 5);
-        Path dir = archivoMeta.getAbsoluteFile().getParentFile().toPath();
+        String base = nombre.substring(0, nombre.length() - 4);
+        Path dir = archivoDat.getAbsoluteFile().getParentFile().toPath();
 
-        ContenidoMetadata m = ContenidoMetadata.cargar(archivoMeta.toPath());
-        revisarEncabezadoDat(dir.resolve(base + ".dat"));
+        ContenidoMetadata m = ContenidoMetadata.cargar(archivoDat.toPath());
         return new Archivo(dir, base, m, false);
     }
 
-    private static void revisarEncabezadoDat(Path dat) throws ArchivoException {
-        if (!Files.exists(dat)) {
-            throw new ArchivoException("Falta el archivo de datos: " + dat.getFileName());
-        }
-        try (RandomAccessFile raf = new RandomAccessFile(dat.toFile(), "r")) {
-            if (raf.length() < DAT_ENCABEZADO) {
-                throw new ArchivoException("El archivo de datos está dañado (incompleto).");
-            }
-            raf.seek(0);
-            byte[] magic = new byte[4];
-            raf.readFully(magic);
-            if (!Arrays.equals(magic, FIRMA)) {
-                throw new ArchivoException("El archivo de datos no es de este programa o está dañado.");
-            }
-            if (raf.readUnsignedShort() != DAT_VERSION) {
-                throw new ArchivoException("Versión del archivo de datos no soportada.");
-            }
-        } catch (IOException e) {
-            throw new ArchivoException("No se pudo leer el archivo de datos: " + e.getMessage());
-        }
-    }
 
     public void guardar() throws ArchivoException {
-        metadata.guardar(rutaMeta());
+        metadata.guardar(rutaDat());
         try {
-            if (!Files.exists(rutaDat())) {
-                escribirEncabezadoDat();
-            }
             for (String idx : metadata.indicesPorBorrar) {
                 Files.deleteIfExists(carpeta.resolve(idx));
             }
@@ -93,16 +65,6 @@ public class Archivo {
         }
         metadata.indicesPorBorrar.clear();
         cambios = false;
-    }
-
-    private void escribirEncabezadoDat() throws IOException {
-        try (RandomAccessFile raf = new RandomAccessFile(rutaDat().toFile(), "rw")) {
-            raf.setLength(0);
-            raf.seek(0);
-            raf.write(FIRMA);
-            raf.writeShort(DAT_VERSION);
-            raf.write(new byte[DAT_ENCABEZADO - 6]);
-        }
     }
 
     public ContenidoMetadata getMetadata() {
@@ -121,9 +83,6 @@ public class Archivo {
         cambios = true;
     }
 
-    public Path rutaMeta() {
-        return carpeta.resolve(base + ".meta");
-    }
 
     public Path rutaDat() {
         return carpeta.resolve(base + ".dat");

@@ -748,7 +748,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
         javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
-        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos Mini DBMS (*.meta)", "meta"));
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos Mini DBMS (*.dat)", "dat"));
         if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
             return;
         }

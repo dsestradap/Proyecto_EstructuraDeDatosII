@@ -8,7 +8,10 @@ public class ContenidoMetadata {
 
     static final byte[] FIRMA = {'M', 'D', 'B', 'M'};
     String nombreArchivo = "";
-    static final int VERSION_ACTUAL = 2;
+    static final int VERSION_ACTUAL = 1;
+    public static final int TAM_ENCABEZADO = 16384; //bytes
+    public static final int INICIO_DATOS = TAM_ENCABEZADO;
+    private static final int PREFIJO = 10;
     int versionFormato = VERSION_ACTUAL;
     int cabeza = -1;
     int tamanoMinimoHueco = 24;
@@ -212,6 +215,42 @@ public class ContenidoMetadata {
         campos.remove(campoBorrar);
         return "Campo borrado correctamente.";
     }
+    
+    private static int tamanioUTF(String s){
+        int n = 2; 
+        for (int i = 0; i < s.length(); i++){
+            char c = s.charAt(i);
+            if (c >= 0x0001 && c <= 0x007F){
+                n += 1;
+            } else if (c > 0x07FF){
+                n += 3;
+            } else {
+                n += 2;
+            }
+        }
+        return n;
+    }
+    
+    private int tamMetadata(){
+        int t = PREFIJO;
+        t += tamanioUTF(nombreArchivo) + tamanioUTF(politicaFit.name());
+        t += 36; // hueco minimo 4, cabeza 8, activos 8, eliminados 8, bytes libres 8
+        t += tamanioUTF(llavePrimaria.getNombre());
+        t += 2; // cantidad campos
+        for (Campo c : campos) {
+            t += tamanioUTF(c.getNombre()) + tamanioUTF(c.getTipo().name());
+            if (c.getTipo() == Campo.Tipo.ENUM) {
+                t += tamanioUTF(String.join(",", c.getOpciones()));
+            }
+            t += 4; // longitud 2, obligatorio 1, tieneDefecto 1
+            t += tamanioUTF(c.getValorDefecto() == null ? "" : c.getValorDefecto());
+        }
+        t += 2; // cantidad indices
+        for (Indice ix : indices) {
+            t += tamanioUTF(ix.getCampo().getNombre()) + 2 + 1 + tamanioUTF(ix.getNombreArchivo());
+        }
+        return t;
+    }
 
     public void guardar(Path ruta) throws ArchivoException {
         String error = validar();
@@ -219,17 +258,24 @@ public class ContenidoMetadata {
             throw new ArchivoException(error);
         }
 
+        if (tamMetadata() > TAM_ENCABEZADO) {
+            throw new ArchivoException("La metadata es demasiado grande para el encabezado (" + TAM_ENCABEZADO + " bytes).");
+        }
         Path tmp = java.nio.file.Paths.get(ruta.toString() + ".tmp");
         // guardado temporal del archivo por cualquier error
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(tmp.toFile(), "rw")) {
-            raf.setLength(0);
+            if (raf.length() < TAM_ENCABEZADO){
+                raf.setLength(TAM_ENCABEZADO);
+            }
             raf.seek(0);
             raf.write(FIRMA);
             raf.writeShort(versionFormato);
+            raf.writeInt(0);
+            
             raf.writeUTF(nombreArchivo);
             raf.writeUTF(politicaFit.name());
             raf.writeInt(tamanoMinimoHueco);
-            raf.writeLong(cabeza);
+            raf.writeInt(cabeza);
             raf.writeLong(registrosActivos);
             raf.writeLong(registrosEliminados);
             raf.writeLong(byteLibres);
@@ -254,6 +300,11 @@ public class ContenidoMetadata {
                 raf.writeBoolean(indice.isUnico());
                 raf.writeUTF(indice.getNombreArchivo());
             }
+            long fin = raf.getFilePointer();
+            byte[] ceros = new byte[(int) (TAM_ENCABEZADO - fin)];
+            raf.write(ceros);
+            raf.seek(PREFIJO - 4);
+            raf.writeInt((int) fin - PREFIJO);
             raf.getFD().sync();
         } catch (java.io.IOException e) {
             throw new ArchivoException("Error de escritura: " + e.getMessage());
@@ -268,7 +319,7 @@ public class ContenidoMetadata {
     public static ContenidoMetadata cargar(Path ruta) throws ArchivoException {
         ContenidoMetadata m = new ContenidoMetadata();
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "r")) {
-            if (raf.length() < 6) {
+            if (raf.length() < TAM_ENCABEZADO) {
                 throw new ArchivoException("El archivo no es compatible o esta dañado.");
             }
             raf.seek(0);
@@ -281,7 +332,12 @@ public class ContenidoMetadata {
             if (m.versionFormato != VERSION_ACTUAL) {
                 throw new ArchivoException("Versión de formato no soportada.");
             }
-
+            
+            int largo = raf.readInt();
+            if (largo < 0 || largo > TAM_ENCABEZADO - PREFIJO) {
+                throw new ArchivoException("Metadata dañada (longitud inválida).");
+            }
+            
             m.nombreArchivo = raf.readUTF();
             try {
                 m.politicaFit = PoliticaFit.valueOf(raf.readUTF());
@@ -344,6 +400,10 @@ public class ContenidoMetadata {
                 if (c.getNombre().equals(nombrePk)) {
                     m.llavePrimaria = c;
                 }
+            }
+            
+            if (raf.getFilePointer() != PREFIJO + largo){
+                throw new ArchivoException("Metadata dañada (longitud no coincide).");
             }
         } catch (java.io.EOFException e) {
             throw new ArchivoException("Metadata dañada o incompleta.");
