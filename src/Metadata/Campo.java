@@ -132,7 +132,7 @@ public class Campo {
     public static int comparar(Tipo tipo, String a, String b){
         switch(tipo){
             case ENTERO:
-                return Integer.compare(Integer.parseInt(a.trim()), Integer.parseInt(b.trim()));
+                return Long.compare(Integer.parseInt(a.trim()), Integer.parseInt(b.trim()));
             case DECIMAL:
                 return new java.math.BigDecimal(a.trim()).compareTo(new java.math.BigDecimal(b.trim()));
             case FECHA:
