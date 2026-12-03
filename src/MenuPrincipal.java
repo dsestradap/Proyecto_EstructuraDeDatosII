@@ -447,20 +447,20 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
         tablaIndices.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {null, null, null},
+                {null, null, null},
+                {null, null, null},
+                {null, null, null}
             },
             new String [] {
-                "Campo", "Orden del Arbol", "Unico", "Nombre Archivo"
+                "Campo", "Orden del Arbol", "Nombre Archivo"
             }
         ) {
             Class[] types = new Class [] {
-                java.lang.String.class, java.lang.Integer.class, java.lang.Boolean.class, java.lang.String.class
+                java.lang.String.class, java.lang.Integer.class, java.lang.String.class
             };
             boolean[] canEdit = new boolean [] {
-                false, false, false, false
+                false, false, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -979,13 +979,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuIndices, "El orden debe ser un numero entero.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-
-        int unico = JOptionPane.showConfirmDialog(DialogMenuIndices, "¿El índice es unico?", "Tipo de Indice", JOptionPane.YES_NO_OPTION);
-        if (unico == JOptionPane.CLOSED_OPTION) {
-            return;
-        }
-
-        String mensajerErr = archivo.getMetadata().crearIndice(campo, orden, unico == JOptionPane.YES_OPTION);
+        String mensajerErr = archivo.getMetadata().crearIndice(campo, orden);
         JOptionPane.showMessageDialog(DialogMenuIndices, mensajerErr);
         if (!ContenidoMetadata.esError(mensajerErr)) {
             archivo.marcarCambios();
@@ -1024,7 +1018,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
             Vector<Object> row = new Vector<>();
             row.add(indice.getCampo().getNombre());
             row.add(indice.getOrdenArbol());
-            row.add(indice.isUnico());
             row.add(indice.getNombreArchivo());
             model.addRow(row);
         }
