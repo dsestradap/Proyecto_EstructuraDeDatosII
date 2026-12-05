@@ -46,7 +46,7 @@ public class ContenidoMetadata {
             return "Error. Use solo letras, números y guion bajo (sin espacios ni acentos), y debe empezar con una letra.";
         }
         for (Campo c : campos) {
-            if (c.getNombre().equalsIgnoreCase(nombre)) {
+            if (c != campoNuevo && c.getNombre().equalsIgnoreCase(nombre)) {
                 return "Error. Este campo ya ha sido agregado";
             }
         }
@@ -94,6 +94,9 @@ public class ContenidoMetadata {
             if (campoNuevo.getTipo() == Campo.Tipo.BOOLEANO) {
                 return "Error. Este campo no puede ser la llave primaria.";
             }
+            if (campoNuevo.getTipo() == Campo.Tipo.ENUM) {
+                return "Error. Este campo no puede ser la llave primaria.";
+            }
             if (campoNuevo.getValorDefecto() != null) {
                 return "Error. La llave primaria no puede tener valor por defecto.";
             }
@@ -114,8 +117,13 @@ public class ContenidoMetadata {
         if (nombreNuevo == null || nombreNuevo.isBlank() || nombreNuevo.isEmpty()) {
             return "Error. Ingrese un nombre valido.";
         }
+        nombreNuevo = nombreNuevo.trim();
         if (nombreNuevo.equalsIgnoreCase(campo.getNombre())) {
             return "Error. El nombre nuevo es igual al actual.";
+        }
+        String errorNombre = validarNombre(nombreNuevo, campo);
+        if (!errorNombre.isEmpty()) {
+            return errorNombre;
         }
         for (int i = 0; i < campos.size(); i++) {
             if (nombreNuevo.equalsIgnoreCase(campos.get(i).getNombre())) {
@@ -184,8 +192,8 @@ public class ContenidoMetadata {
         if (!errorValorDefecto.isEmpty()) {
             return "Error. " + errorValorDefecto;
         }
-        if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO) {
-            return "Error. Este campo es la llave primaria, y la llave primaria no puede ser booleano";
+        if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO || tipoNuevo == Campo.Tipo.ENUM) {
+            return "Error. Este campo es la llave primaria, y la llave primaria no puede ser "+ tipoNuevo.name().toLowerCase();
         }
         //llave foranea
         // validar defecto
@@ -263,7 +271,11 @@ public class ContenidoMetadata {
         }
         Path tmp = java.nio.file.Paths.get(ruta.toString() + ".tmp");
         // guardado temporal del archivo por cualquier error
-        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(tmp.toFile(), "rw")) {
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "rw")) {
+            if (raf.length() < TAM_ENCABEZADO) {
+                raf.setLength(TAM_ENCABEZADO);
+            }
+            raf.seek(0);
             if (raf.length() < TAM_ENCABEZADO){
                 raf.setLength(TAM_ENCABEZADO);
             }

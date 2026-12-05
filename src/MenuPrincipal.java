@@ -20,6 +20,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuCampos.setModal(true);
         DialogAgregarCampos.setModal(true);
         DialogMenuIndices.setModal(true);
+        comboBoxTipoCampo.removeItem(" ");
     }
 
     @SuppressWarnings("unchecked")
@@ -361,7 +362,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
                                 .addComponent(buttonAceptarAgregarCampo)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 230, Short.MAX_VALUE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 234, Short.MAX_VALUE)
                                 .addComponent(buttonCancelarAgregarCampo))
                             .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
                                 .addComponent(jLabel5)
@@ -373,7 +374,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                                         .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE))
                                     .addComponent(txtFieldNombreCampo, javax.swing.GroupLayout.PREFERRED_SIZE, 234, javax.swing.GroupLayout.PREFERRED_SIZE))
                                 .addGap(0, 0, Short.MAX_VALUE)))
-                        .addContainerGap(40, Short.MAX_VALUE))
+                        .addContainerGap(43, Short.MAX_VALUE))
                     .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
                         .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
@@ -1098,9 +1099,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
         boolean esTexto ="Texto".equals(t);
         boolean esEnum ="Enum".equals(t);
         
+        jLabel8.setVisible(esTexto);
+        txtFieldLonMaxCampo.setVisible(esTexto);
         txtFieldLonMaxCampo.setEnabled(esTexto);
         if (!esTexto) txtFieldLonMaxCampo.setText("");
         
+        EnumTexto.setVisible(esEnum);
         EnumTexto.setEnabled(esEnum);
         if (!esEnum) EnumTexto.setText("");
     }
