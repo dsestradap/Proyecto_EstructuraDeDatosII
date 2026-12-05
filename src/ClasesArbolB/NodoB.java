@@ -76,5 +76,103 @@ public class NodoB {
         }
     }
     
+    void prestarIzquierda(int i){
+        NodoB hijo = hijos[i];
+        NodoB her = hijos[i-1];
+        for (int j = hijo.cantidadLlaves - 1; j >= 0; j--) 
+            hijo.llaves[j+1] = hijo.llaves[j];
+        if(!hijo.esHoja)
+            hijo.hijos[0] = her.hijos[her.cantidadLlaves];
+        llaves[i-1] = her.llaves[her.cantidadLlaves - 1];
+        hijo.cantidadLlaves++;
+        her.cantidadLlaves--;
+    }
     
+    void prestarDerecha(int i){
+        NodoB hijo = hijos[i];
+        NodoB her = hijos[i+1];
+        hijo.llaves[hijo.cantidadLlaves] = llaves[i];
+        if(!hijo.esHoja)
+            hijo.hijos[hijo.cantidadLlaves + 1] = her.hijos[0];
+        llaves[i] = her.llaves[0];
+        for (int j = 1; j < her.cantidadLlaves; j++) 
+            her.llaves[j-1] = her.llaves[j];
+        if(!her.esHoja){
+            for (int j = 1; j <= her.cantidadLlaves; j++) 
+                her.hijos[j-1] = her.hijos[j];
+        }
+        hijo.cantidadLlaves++;
+        her.cantidadLlaves--;
+    }
+    void merge(int i){
+        NodoB y = hijos[i];
+        NodoB z = hijos[i+1];
+        y.llaves[y.cantidadLlaves] = llaves[i];
+        for (int j = 0; j < z.cantidadLlaves; j++) 
+            y.llaves[y.cantidadLlaves + 1 + j] = z.llaves[j];
+        if(!y.esHoja){
+            for (int j = 0; j < 10; j++) 
+                y.hijos[y.cantidadLlaves + 1 + j] = z.hijos[j];
+        }
+        y.cantidadLlaves = y.cantidadLlaves + z.cantidadLlaves + 1;
+        for (int j = i + 1; j < cantidadLlaves; j++) 
+            llaves[j-1] = llaves[j];
+        for (int j = i + 2; j <= cantidadLlaves; j++) 
+            hijos[j-1] = hijos[j];
+        cantidadLlaves--;
+    }
+    
+    void asegurarMinimo(int i){
+        if(i > 0 && hijos[i-1].cantidadLlaves > arbol.minLlaves)
+            prestarIzquierda(i);
+        else if(i < cantidadLlaves && hijos[i+1].cantidadLlaves > arbol.minLlaves)
+            prestarDerecha(i);
+        else if (i < cantidadLlaves)
+            merge(i);
+        else merge(i-1);
+    }
+    
+    Llave obtenerPredecesor(int i){
+        NodoB x = hijos[i];
+        while(!x.esHoja)
+            x = x.hijos[x.cantidadLlaves];
+        return x.llaves[x.cantidadLlaves - 1];
+    }
+    
+    Llave obtenerSucesor(int i){
+        NodoB x = hijos[i+1];
+        while(!x.esHoja)
+            x = x.hijos[0];
+        return x.llaves[0];
+    }
+    
+    void eliminar(Llave k){
+        int i = buscarEnNodo(k);
+        if(i < cantidadLlaves && arbol.comparar(k, llaves[i]) == 0){//esta en nodo
+            if(esHoja){
+                for (int j = i + 1; j < cantidadLlaves; j++) 
+                    llaves[j - 1] = llaves[j];
+                cantidadLlaves--;
+            }else if (hijos[i].cantidadLlaves > arbol.minLlaves){
+                Llave p = obtenerPredecesor(i);
+                llaves[i] = p;
+                hijos[i].eliminar(p);
+            }else if(hijos[i+1].cantidadLlaves > arbol.minLlaves){
+                Llave s = obtenerSucesor(i);
+                hijos[i+1].eliminar(s);
+            }else{
+                merge(i);
+                hijos[i].eliminar(k);
+            }
+        }else{//no esta en nodo
+            if(esHoja)
+                return;//no existe
+            if(hijos[i].cantidadLlaves == arbol.minLlaves){
+                asegurarMinimo(i);
+                if(i > cantidadLlaves)
+                    i--;
+            }
+            hijos[i].eliminar(k);
+        }//else
+    }//eliminar
 }//class nodo b

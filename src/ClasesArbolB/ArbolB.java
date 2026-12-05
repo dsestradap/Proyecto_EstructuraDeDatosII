@@ -62,6 +62,17 @@ public class ArbolB {
         }
         return true;
     }
+    
+    public boolean eliminar(Llave k){
+        nodosVisitados = 0;
+        if(k == null || raiz == null || raiz.buscar(k) == null)
+            return false;
+        raiz.eliminar(k);
+        if(raiz.cantidadLlaves == 0 && !raiz.esHoja)
+            raiz = raiz.hijos[0];
+        return true;
+    }
+
     public boolean isValido(){
         return valido;
     }
