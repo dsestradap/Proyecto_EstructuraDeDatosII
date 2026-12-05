@@ -26,7 +26,7 @@ public class NodoB {
     Llave buscar(Llave k){
         arbol.nodosVisitados++;
         int i = buscarEnNodo(k);
-        if(i < cantidadLlaves && llaves[i] == k)
+        if(i < cantidadLlaves && arbol.comparar(k, llaves[i]) == 0)
             return llaves[i];
         if(esHoja)
             return null;
@@ -38,10 +38,10 @@ public class NodoB {
         NodoB z = new NodoB(arbol, y.esHoja);
         int medio = arbol.maxLlaves / 2;
         z.cantidadLlaves = arbol.minLlaves;
-        for (int j = 0; j < arbol.minLlaves; j++) 
+        for (int j = 0; j < arbol.minLlaves; j++)
             z.llaves[j] = y.llaves[medio + 1 + j];
         if (!y.esHoja){
-            for (int j = 0; j < arbol.minLlaves; j++) 
+            for (int j = 0; j <= arbol.minLlaves; j++)
                 z.hijos[j] = y.hijos[medio + 1 + j];
         }
         y.cantidadLlaves = medio;
@@ -57,7 +57,7 @@ public class NodoB {
     void insertarNoLleno(Llave k){
         int i = cantidadLlaves - 1;
         if(esHoja){
-            while(i > 0 && arbol.comparar(k, llaves[i]) < 0){
+            while(i >= 0 && arbol.comparar(k, llaves[i]) < 0){
                 llaves[i + 1] = llaves[i];
                 i--;
             }

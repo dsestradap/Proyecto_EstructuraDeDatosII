@@ -6,32 +6,35 @@ public class ArbolB {
     int grado; //t
     int maxLlaves; //t-1
     int minLlaves; //t/2 -1
-    Campo.Tipo tipo ;
-    boolean unico; //false -> llave = valor + offset
+    Campo.Tipo tipo ;    
     int nodosVisitados;
+    boolean valido;
     
-    public ArbolB(int grado){
-        String err = ContenidoMetadata.validar(grado);
-        if(!err.isEmpty())
+    public ArbolB(int grado, Campo.Tipo tipo){
+        if(!validarParametros(grado, tipo).isEmpty()){
+            valido = false;
             return;
-        if(tipo == null)
-            return;
+        }
         this.grado = grado;
         this.maxLlaves = grado - 1;
         this.minLlaves = grado / 2 -1;
         this.tipo = tipo;
-        this.unico = unico;
         this.raiz = new NodoB(this, true);
     }
-    int comparar(Llave a, Llave b){
-        int campo = Campo.comparar(tipo, a.valor, b.valor);
-        if (campo != 0 || unico)
-            return campo;
-        return Integer.compare(a.offset, b.offset);
+    public String validarParametros(int grado, Campo.Tipo tipo){
+        String error = ContenidoMetadata.validar(grado);
+        if(!error.isEmpty())
+            return error;
+        if(tipo == null)
+            return "Error. El tipo de llave es obligatorio.";
+        return "";
     }
-    public Llave busacr(Llave k){
+    int comparar(Llave a, Llave b){
+        return Campo.comparar(tipo, a.valor, b.valor);
+    }
+    public Llave buscar(Llave k){
         nodosVisitados = 0;
-        if (k== null){
+        if (!valido || k== null){
             return null;
         }
         return raiz.buscar(k);
@@ -43,7 +46,7 @@ public class ArbolB {
     
     public boolean insertar(Llave k){
         nodosVisitados = 0;
-        if(k == null)
+        if(!valido || k == null)
             return false;
         if(raiz.buscar(k) != null)
             return false;
@@ -70,4 +73,7 @@ public class ArbolB {
         return true;
     }
 
+    public boolean isValido(){
+        return valido;
+    }
 }//class arbol b
