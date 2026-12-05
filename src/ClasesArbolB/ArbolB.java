@@ -11,7 +11,6 @@ public class ArbolB {
     int nodosVisitados;
     
     public ArbolB(int grado){
-        //validar orden
         String err = ContenidoMetadata.validar(grado);
         if(!err.isEmpty())
             return;
@@ -58,6 +57,16 @@ public class ArbolB {
         }else{
             r.insertarNoLleno(k);
         }
+        return true;
+    }
+    
+    public boolean eliminar(Llave k){
+        nodosVisitados = 0;
+        if(k == null || raiz == null || raiz.buscar(k) == null)
+            return false;
+        raiz.eliminar(k);
+        if(raiz.cantidadLlaves == 0 && !raiz.esHoja)
+            raiz = raiz.hijos[0];
         return true;
     }
 
