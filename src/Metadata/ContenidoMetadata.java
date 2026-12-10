@@ -271,12 +271,8 @@ public class ContenidoMetadata {
         }
         Path tmp = java.nio.file.Paths.get(ruta.toString() + ".tmp");
         // guardado temporal del archivo por cualquier error
-        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "rw")) {
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(tmp.toFile(), "rw")) {
             if (raf.length() < TAM_ENCABEZADO) {
-                raf.setLength(TAM_ENCABEZADO);
-            }
-            raf.seek(0);
-            if (raf.length() < TAM_ENCABEZADO){
                 raf.setLength(TAM_ENCABEZADO);
             }
             raf.seek(0);
@@ -643,4 +639,13 @@ public class ContenidoMetadata {
         }
         return "";
     }
+
+    public PoliticaFit getPoliticaFit() {
+        return politicaFit;
+    }
+
+    public void setPoliticaFit(PoliticaFit politicaFit) {
+        this.politicaFit = politicaFit;
+    }
+    
 }//contenido metadata class

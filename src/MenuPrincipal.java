@@ -73,6 +73,16 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonBorrarIndice = new javax.swing.JButton();
         buttonCambiarOrIndice = new javax.swing.JButton();
         buttonSalirMenuIndices = new javax.swing.JButton();
+        DialogMenuRegistros = new javax.swing.JDialog();
+        jLabel12 = new javax.swing.JLabel();
+        buttonIntroducir = new javax.swing.JButton();
+        buttonBucar = new javax.swing.JButton();
+        buttonModificar = new javax.swing.JButton();
+        buttonBorrar = new javax.swing.JButton();
+        buttonListar = new javax.swing.JButton();
+        buttonCargarRegistroPrueba = new javax.swing.JButton();
+        buttonCruzarArchivos = new javax.swing.JButton();
+        buttonSalirRegistros = new javax.swing.JButton();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -549,6 +559,90 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addGap(50, 50, 50))
         );
 
+        DialogMenuRegistros.setBackground(new java.awt.Color(255, 204, 255));
+
+        jLabel12.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
+        jLabel12.setText("Menú Registros");
+
+        buttonIntroducir.setText("Introducir");
+        buttonIntroducir.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonIntroducirActionPerformed(evt);
+            }
+        });
+
+        buttonBucar.setText("Buscar");
+
+        buttonModificar.setText("Modificar");
+
+        buttonBorrar.setText("Borrar");
+
+        buttonListar.setText("Listar");
+
+        buttonCargarRegistroPrueba.setText("Cargar registros de prueba");
+
+        buttonCruzarArchivos.setText("Cruzar archivo");
+        buttonCruzarArchivos.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCruzarArchivosActionPerformed(evt);
+            }
+        });
+
+        buttonSalirRegistros.setText("Salir");
+        buttonSalirRegistros.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonSalirRegistrosActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
+        DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
+        DialogMenuRegistrosLayout.setHorizontalGroup(
+            DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(buttonSalirRegistros)
+                .addContainerGap())
+            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                .addGap(89, 89, 89)
+                .addComponent(jLabel12)
+                .addGap(0, 90, Short.MAX_VALUE))
+            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                .addGap(127, 127, 127)
+                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addComponent(buttonCruzarArchivos, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(buttonIntroducir, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(buttonBucar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(buttonModificar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(buttonListar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(buttonBorrar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(buttonCargarRegistroPrueba, javax.swing.GroupLayout.Alignment.LEADING))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        DialogMenuRegistrosLayout.setVerticalGroup(
+            DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                .addGap(19, 19, 19)
+                .addComponent(jLabel12)
+                .addGap(31, 31, 31)
+                .addComponent(buttonIntroducir)
+                .addGap(18, 18, 18)
+                .addComponent(buttonBucar)
+                .addGap(18, 18, 18)
+                .addComponent(buttonModificar)
+                .addGap(18, 18, 18)
+                .addComponent(buttonBorrar)
+                .addGap(18, 18, 18)
+                .addComponent(buttonListar)
+                .addGap(18, 18, 18)
+                .addComponent(buttonCargarRegistroPrueba)
+                .addGap(18, 18, 18)
+                .addComponent(buttonCruzarArchivos)
+                .addGap(13, 13, 13)
+                .addComponent(buttonSalirRegistros)
+                .addContainerGap(32, Short.MAX_VALUE))
+        );
+
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
         jPanelMenuArchivo.setBackground(new java.awt.Color(153, 204, 255));
@@ -576,6 +670,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
         });
 
         buttonAbrirMenuRegistros.setText("Menu Registros");
+        buttonAbrirMenuRegistros.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonAbrirMenuRegistrosActionPerformed(evt);
+            }
+        });
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
         jLabel1.setText("Menú Principal");
@@ -1008,6 +1107,22 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private void buttonSalirMenuIndicesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirMenuIndicesActionPerformed
         DialogMenuIndices.dispose();
     }//GEN-LAST:event_buttonSalirMenuIndicesActionPerformed
+
+    private void buttonIntroducirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonIntroducirActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonIntroducirActionPerformed
+
+    private void buttonCruzarArchivosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCruzarArchivosActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonCruzarArchivosActionPerformed
+
+    private void buttonSalirRegistrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirRegistrosActionPerformed
+        DialogMenuRegistros.dispose();
+    }//GEN-LAST:event_buttonSalirRegistrosActionPerformed
+
+    private void buttonAbrirMenuRegistrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAbrirMenuRegistrosActionPerformed
+        
+    }//GEN-LAST:event_buttonAbrirMenuRegistrosActionPerformed
     private void refreshTablaIndices(){
         DefaultTableModel model = (DefaultTableModel) tablaIndices.getModel();
         model.setRowCount(0);
@@ -1132,35 +1247,45 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JDialog DialogMenuArchivo;
     private javax.swing.JDialog DialogMenuCampos;
     private javax.swing.JDialog DialogMenuIndices;
+    private javax.swing.JDialog DialogMenuRegistros;
     private javax.swing.JTextField EnumTexto;
     private javax.swing.JButton buttonAbrirMenuArchivo;
     private javax.swing.JButton buttonAbrirMenuCampos;
     private javax.swing.JButton buttonAbrirMenuRegistros;
     private javax.swing.JButton buttonAceptarAgregarCampo;
     private javax.swing.JButton buttonAgregarCampo1;
+    private javax.swing.JButton buttonBorrar;
     private javax.swing.JButton buttonBorrarCampo1;
     private javax.swing.JButton buttonBorrarIndice;
+    private javax.swing.JButton buttonBucar;
     private javax.swing.JButton buttonCambiarOrIndice;
     private javax.swing.JButton buttonCambiarTipo1;
     private javax.swing.JButton buttonCancelarAgregarCampo;
+    private javax.swing.JButton buttonCargarRegistroPrueba;
     private javax.swing.JButton buttonCerrarArchivo1;
     private javax.swing.JButton buttonCrearArchivo1;
     private javax.swing.JButton buttonCrearIndice;
+    private javax.swing.JButton buttonCruzarArchivos;
     private javax.swing.JButton buttonGuardarArchivo1;
+    private javax.swing.JButton buttonIntroducir;
+    private javax.swing.JButton buttonListar;
     private javax.swing.JButton buttonListarArchivo1;
     private javax.swing.JButton buttonMenuIndices;
+    private javax.swing.JButton buttonModificar;
     private javax.swing.JButton buttonRecudirLong1;
     private javax.swing.JButton buttonRenombrarCampo1;
     private javax.swing.JButton buttonSalir;
     private javax.swing.JButton buttonSalirArchivo1;
     private javax.swing.JButton buttonSalirMenuIndices;
     private javax.swing.JButton buttonSalirPrincipal;
+    private javax.swing.JButton buttonSalirRegistros;
     private javax.swing.JCheckBox checkBoxLlavePrimCampo;
     private javax.swing.JCheckBox checkBoxObligatorioCampo;
     private javax.swing.JComboBox<String> comboBoxTipoCampo;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
+    private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
