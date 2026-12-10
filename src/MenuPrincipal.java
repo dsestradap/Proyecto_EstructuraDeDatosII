@@ -1121,7 +1121,16 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonSalirRegistrosActionPerformed
 
     private void buttonAbrirMenuRegistrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAbrirMenuRegistrosActionPerformed
+        if (archivo == null) {
+            JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         
+        DialogMenuRegistros.pack();
+        DialogMenuRegistros.setVisible(true);
+        DialogMenuRegistros.setLocationRelativeTo(this);
+        DialogMenuRegistros.setTitle("Menú Registros: " + archivo.getMetadata().getNombreArchivo());
+        DialogMenuRegistros.setVisible(true);;
     }//GEN-LAST:event_buttonAbrirMenuRegistrosActionPerformed
     private void refreshTablaIndices(){
         DefaultTableModel model = (DefaultTableModel) tablaIndices.getModel();
