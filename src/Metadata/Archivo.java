@@ -1,11 +1,13 @@
 package Metadata;
 
+import ClasesArbolB.ArbolB;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.io.RandomAccessFile;
+import java.util.HashMap;
 
 public class Archivo {
     
@@ -13,6 +15,7 @@ public class Archivo {
     private final String base;
     private final ContenidoMetadata metadata;
     private boolean cambios;
+    private final HashMap<Indice, ArbolB> arboles = new HashMap<>();
 
     private Archivo(Path carpeta, String base, ContenidoMetadata metadata, boolean cambios) {
         this.carpeta = carpeta; this.base = base; this.metadata = metadata; this.cambios = cambios;
@@ -50,12 +53,24 @@ public class Archivo {
         Path dir = archivoDat.getAbsoluteFile().getParentFile().toPath();
 
         ContenidoMetadata m = ContenidoMetadata.cargar(archivoDat.toPath());
+        Archivo a = new Archivo(dir, base, m, false);
+        a.cargarIndices();
         return new Archivo(dir, base, m, false);
     }
 
 
     public void guardar() throws ArchivoException {
         metadata.guardar(rutaDat());
+        arboles.keySet().retainAll(metadata.getIndices());
+        for(Indice indice : metadata.getIndices()){
+            ArbolB arbol = getArbol(indice);
+            if(arbol.getGrado() != indice.getOrdenArbol()){
+                reconstruirIndice(indice);
+                arbol = arboles.get(indice);
+            }
+            arbol.guardar(rutaIndice(indice));
+        }
+        
         try {
             for (String idx : metadata.indicesPorBorrar) {
                 Files.deleteIfExists(carpeta.resolve(idx));
@@ -87,4 +102,50 @@ public class Archivo {
     public Path rutaDat() {
         return carpeta.resolve(base + ".dat");
     }
+    
+    private File rutaIndice(Indice indice){
+        return carpeta.resolve(indice.getNombreArchivo()).toFile();
+    }
+    
+    private ArbolB crearArbolVacio(Indice indice) throws ArchivoException{
+        ArbolB arbol = new ArbolB(indice.getOrdenArbol(), indice.getCampo().getTipo());
+        if(!arbol.isValido())
+            throw new ArchivoException("No se pudo crear el indice de " + indice.getCampo().getNombre() + ".");
+        return arbol;
+    }
+    
+    public ArbolB getArbol(Indice indice) throws ArchivoException{
+        ArbolB arbol = arboles.get(indice);
+        if(arbol == null){
+            arbol = crearArbolVacio(indice);
+            arboles.put(indice, arbol);
+        }
+        return arbol;
+    }
+    
+    public void reconstruirIndice(Indice indice) throws ArchivoException{
+        ArbolB nuevo = crearArbolVacio(indice);
+        if(metadata.registrosActivos > 0){
+            //recorrer .dat registro
+            //mandar mensaje de indices reconstruidos
+        }
+        arboles.put(indice, nuevo);
+        cambios = true;
+    }
+    
+    private void cargarIndices() throws ArchivoException{
+        arboles.clear();
+        for(Indice indice : metadata.getIndices()){
+            File f = rutaIndice(indice);
+            if(!f.exists()){
+                reconstruirIndice(indice);
+                continue;
+            }
+            ArbolB arbol = ArbolB.cargar(f, indice.getCampo().getTipo());
+            if(arbol.getGrado() != indice.getOrdenArbol())
+                reconstruirIndice(indice);
+            else
+                arboles.put(indice, arbol);
+        }//for
+    }//cargar indices
 }

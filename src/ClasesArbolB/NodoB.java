@@ -222,7 +222,7 @@ public class NodoB {
         NodoB n = new NodoB(arbol, hoja);
         int cant = in.readInt();
         if(cant < 0 || cant > arbol.maxLlaves)
-            throw new Exception("Nodo con cantidad de llaves inválida.");
+            throw new IOException("Nodo con cantidad de llaves inválida.");
         n.cantidadLlaves = cant;
         for (int i = 0; i < cant; i++) {
             String valor = in.readUTF();

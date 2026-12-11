@@ -159,4 +159,8 @@ public class ArbolB {
             throw new ArchivoException("No se pudo cargar el índice: " + e.getMessage());
         }
 }
+
+    public int getGrado() {
+        return grado;
+    }
 }//class arbol b
