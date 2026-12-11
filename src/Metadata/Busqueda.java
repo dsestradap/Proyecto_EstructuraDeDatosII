@@ -14,7 +14,7 @@ public class Busqueda {
       public final ArrayList<Integer> offsets = new ArrayList<>();
         public int registrosLeidos;
         public int nodosVisitados;
-        public long tiempoMs;
+        public double tiempoMs;
         public long tiempoNs;
         public boolean usoIndice;
 }

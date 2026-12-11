@@ -3,8 +3,11 @@ package Metadata;
 import AvailList.AvailList;
 import ClasesArbolB.ArbolB;
 import ClasesArbolB.Llave;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.RandomAccessFile;
@@ -25,6 +28,7 @@ public class Archivo {
     private static final int TAM_COLA_BLOQUE = 4;
     private static final int MARCA_ACTIVO = 1;
     private static final int MARCA_HUECO = 0;
+    private static final int MAX_ERRORES = 0;
 
     private Archivo(Path carpeta, String base, ContenidoMetadata metadata, boolean cambios) {
         this.carpeta = carpeta; this.base = base; this.metadata = metadata; this.cambios = cambios;
@@ -253,8 +257,133 @@ public class Archivo {
     }
     
     public ResumenCarga cargarCSV(File csv) throws ArchivoException {
-        throw new ArchivoException("Pendiente de implementar: cargarCSV.");
+        if(csv == null || !csv.isFile())
+            throw new ArchivoException("El archivo CSV no existe.");
+        ResumenCarga resumen = new ResumenCarga();
+        try(BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(csv), StandardCharsets.UTF_8))){
+            RandomAccessFile raf = abrirDat("rw");
+            ArrayList<String> encabezado = leerFilaCSV(br);
+            if(encabezado == null)
+                throw new ArchivoException("El CSV esta vacio");
+            
+            int[] col = mapearColumnasCSV(encabezado);
+            AvailList avail = new AvailList(raf, metadata);
+            int numFila = 1;
+            ArrayList<String> fila;
+            while((fila = leerFilaCSV(br)) != null){
+                numFila++;
+                if(fila.size() == 1 && fila.get(0).trim().isEmpty())
+                    continue;
+                if(fila.size() != encabezado.size()){
+                    rechazarFila(resumen, numFila, "tiene " + fila.size() + " columnas y se esperaban " + encabezado.size() + ".");
+                    continue;
+                }
+                try{
+                    introducirEn(raf, avail, normalizar(armarValores(fila, col)));
+                    resumen.insertados++;
+                }catch(ArchivoException e){
+                    rechazarFila(resumen, numFila, e.getMessage());
+                }
+            }
+            
+        }catch(IOException e){
+            persistirEncabezado();
+            throw new ArchivoException("Error al cargar el CSV: " + e.getMessage());
+        }
+        guardar();
+        return resumen;
     }
+    private void rechazarFila(ResumenCarga r, int fila, String motivo){
+        r.rechazados++;
+        if(r.errores.size() < MAX_ERRORES){
+            r.errores.add("Fila " + fila + ": " + motivo);
+        }
+    }
+    private ArrayList<String> leerFilaCSV(BufferedReader br) throws IOException{
+        String linea = br.readLine();
+        if(linea == null)
+            return null;
+        ArrayList<String> campos = new ArrayList<>();
+        String actual = "";
+        boolean entreComillas = false;
+        int i = 0;
+        while (true) {
+            if (i >= linea.length()) {
+                if (!entreComillas) 
+                    break; 
+                String sig = br.readLine();
+                if (sig == null) 
+                    break;
+                actual += "\n";
+                linea = sig;
+                i = 0;
+                continue;
+            }
+            char c = linea.charAt(i);
+            if (entreComillas) {
+                if (c == '"') {
+                    if (i + 1 < linea.length() && linea.charAt(i + 1) == '"') {
+                        actual += '"';
+                        i++;
+                    } else 
+                        entreComillas = false;
+                } else 
+                    actual += c;
+            } else if (c == '"') 
+                entreComillas = true;
+            else if (c == ',') {
+                campos.add(actual); 
+                actual = "";
+            } else 
+                actual += c;
+            i++;
+        }
+        campos.add(actual);
+        if (campos.get(0).startsWith("\uFEFF")) {
+            campos.set(0, campos.get(0).substring(1));
+        }
+        return campos;
+    }
+    private int[] mapearColumnasCSV(ArrayList<String> encabezado) throws ArchivoException{
+        ArrayList<Campo> cs = metadata.getCampos();
+        int[] col = new int[cs.size()];
+        java.util.Arrays.fill(col, -1);
+        for (int j = 0; j < encabezado.size(); j++) {
+            String nombre = encabezado.get(j).trim();
+            Campo c = metadata.buscarCampo(nombre);
+            if (c == null) {
+                throw new ArchivoException("La columna \"" + nombre + "\" del CSV no existe en el archivo.");
+            }
+            int i = cs.indexOf(c);
+            if (col[i] != -1) {
+                throw new ArchivoException("La columna \"" + nombre + "\" está repetida en el CSV.");
+            }
+            col[i] = j;
+        }
+        for (int i = 0; i < cs.size(); i++) {
+            Campo c = cs.get(i);
+            if (col[i] == -1 && c.isObligatorio() && c.getValorDefecto() == null) {
+                throw new ArchivoException("Falta en el CSV la columna obligatoria " + c.getNombre() + ".");
+            }
+        }
+        return col;
+    }
+    
+    private String[] armarValores(ArrayList<String> fila, int[] col) {
+        ArrayList<Campo> cs = metadata.getCampos();
+        String[] v = new String[cs.size()];
+        for (int i = 0; i < v.length; i++) {
+            Campo c = cs.get(i);
+            if (col[i] < 0)                        
+                v[i] = c.getValorDefecto() == null ? "" : c.getValorDefecto();
+            else {
+                v[i] = fila.get(col[i]);
+                if (c.getTipo() == Campo.Tipo.BOOLEANO) 
+                    v[i] = v[i].trim().toLowerCase();
+            }
+        }//for
+    return v;
+}
     
     public void crearIndice(Campo campo, int orden) throws ArchivoException {
         throw new ArchivoException("Pendiente de implementar: crearIndice con registros existentes.");
@@ -363,7 +492,7 @@ public class Archivo {
                 for (Llave l : r) {
                     b.offsets.add(l.getOffset());
                 }
-                b.registrosLeidos = b.offsets.size();
+                b.registrosLeidos = 0;
             } else {
                 final Campo.Tipo tipo = campo.getTipo();
                 escanear(raf, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
@@ -382,7 +511,7 @@ public class Archivo {
             throw new ArchivoException("No se pudo comparar el valor buscado con los datos del campo " + campo.getNombre() + ".");
         }
         b.tiempoNs = System.nanoTime() - t0;
-        b.tiempoMs = b.tiempoNs / 1000000;
+        b.tiempoMs = b.tiempoNs / 1000000.0;
         return b;
     }
     
