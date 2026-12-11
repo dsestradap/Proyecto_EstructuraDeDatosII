@@ -1,6 +1,7 @@
 
 import Metadata.Archivo;
 import Metadata.ArchivoException;
+import Metadata.Busqueda;
 import Metadata.Campo;
 import Metadata.ContenidoMetadata;
 import java.util.ArrayList;
@@ -8,10 +9,26 @@ import javax.swing.JOptionPane;
 import java.util.Vector;
 import javax.swing.table.DefaultTableModel;
 import Metadata.Indice;
+import Metadata.Pagina;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.nio.file.Files;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
 public class MenuPrincipal extends javax.swing.JFrame {
 
     private Archivo archivo;
+    
+    private static final int TAM_PAGINA = 10;
+    private final ArrayList<Long> cursoresPagina = new ArrayList<>();
+    private int paginaActual = 0;
+    private long siguienteCursor = -1L;
+    private boolean modoBusqueda = false;
+    private Busqueda ultimaBusqueda = null;
 
     public MenuPrincipal() {
         initComponents();
@@ -76,13 +93,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuRegistros = new javax.swing.JDialog();
         jLabel12 = new javax.swing.JLabel();
         buttonIntroducir = new javax.swing.JButton();
-        buttonBucar = new javax.swing.JButton();
+        buttonBuscar = new javax.swing.JButton();
         buttonModificar = new javax.swing.JButton();
         buttonBorrar = new javax.swing.JButton();
         buttonListar = new javax.swing.JButton();
         buttonCargarRegistroPrueba = new javax.swing.JButton();
         buttonCruzarArchivos = new javax.swing.JButton();
         buttonSalirRegistros = new javax.swing.JButton();
+        jScrollPane3 = new javax.swing.JScrollPane();
+        jTableRegistros = new javax.swing.JTable();
+        buttonAnterior = new javax.swing.JButton();
+        buttonSiguiente = new javax.swing.JButton();
+        jLabelNumPagina = new javax.swing.JLabel();
+        txtFieldBusqueda = new javax.swing.JTextField();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -571,15 +594,40 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
-        buttonBucar.setText("Buscar");
+        buttonBuscar.setText("Buscar");
+        buttonBuscar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonBuscarActionPerformed(evt);
+            }
+        });
 
         buttonModificar.setText("Modificar");
+        buttonModificar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonModificarActionPerformed(evt);
+            }
+        });
 
         buttonBorrar.setText("Borrar");
+        buttonBorrar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonBorrarActionPerformed(evt);
+            }
+        });
 
         buttonListar.setText("Listar");
+        buttonListar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonListarActionPerformed(evt);
+            }
+        });
 
         buttonCargarRegistroPrueba.setText("Cargar registros de prueba");
+        buttonCargarRegistroPrueba.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCargarRegistroPruebaActionPerformed(evt);
+            }
+        });
 
         buttonCruzarArchivos.setText("Cruzar archivo");
         buttonCruzarArchivos.addActionListener(new java.awt.event.ActionListener() {
@@ -595,52 +643,108 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
+        jTableRegistros.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
+        jScrollPane3.setViewportView(jTableRegistros);
+
+        buttonAnterior.setText("Anterior");
+        buttonAnterior.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonAnteriorActionPerformed(evt);
+            }
+        });
+
+        buttonSiguiente.setText("Siguiente");
+        buttonSiguiente.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonSiguienteActionPerformed(evt);
+            }
+        });
+
+        jLabelNumPagina.setText("Pagina: ");
+
         javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
         DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
         DialogMenuRegistrosLayout.setHorizontalGroup(
             DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                .addGap(21, 21, 21)
+                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel12)
+                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                        .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                            .addComponent(buttonCruzarArchivos, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonIntroducir, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonModificar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonListar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonBorrar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonCargarRegistroPrueba, javax.swing.GroupLayout.Alignment.LEADING))
+                        .addGap(88, 88, 88)
+                        .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                .addComponent(jLabelNumPagina, javax.swing.GroupLayout.PREFERRED_SIZE, 97, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(208, 208, 208)
+                                .addComponent(buttonAnterior)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(buttonSiguiente))
+                            .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 470, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
+                                    .addComponent(txtFieldBusqueda)
+                                    .addGap(18, 18, 18)
+                                    .addComponent(buttonBuscar))))))
+                .addContainerGap(102, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(buttonSalirRegistros)
-                .addContainerGap())
-            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
-                .addGap(89, 89, 89)
-                .addComponent(jLabel12)
-                .addGap(0, 90, Short.MAX_VALUE))
-            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
-                .addGap(127, 127, 127)
-                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                    .addComponent(buttonCruzarArchivos, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonIntroducir, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonBucar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonModificar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonListar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonBorrar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonCargarRegistroPrueba, javax.swing.GroupLayout.Alignment.LEADING))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGap(15, 15, 15))
         );
         DialogMenuRegistrosLayout.setVerticalGroup(
             DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
-                .addGap(19, 19, 19)
+                .addContainerGap()
                 .addComponent(jLabel12)
                 .addGap(31, 31, 31)
                 .addComponent(buttonIntroducir)
-                .addGap(18, 18, 18)
-                .addComponent(buttonBucar)
                 .addGap(18, 18, 18)
                 .addComponent(buttonModificar)
                 .addGap(18, 18, 18)
                 .addComponent(buttonBorrar)
                 .addGap(18, 18, 18)
                 .addComponent(buttonListar)
-                .addGap(18, 18, 18)
+                .addGap(59, 59, 59)
                 .addComponent(buttonCargarRegistroPrueba)
                 .addGap(18, 18, 18)
                 .addComponent(buttonCruzarArchivos)
-                .addGap(13, 13, 13)
-                .addComponent(buttonSalirRegistros)
-                .addContainerGap(32, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
+                .addContainerGap(71, Short.MAX_VALUE)
+                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(buttonBuscar, javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(txtFieldBusqueda, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                        .addGap(320, 320, 320)
+                        .addComponent(buttonSalirRegistros))
+                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 248, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(buttonAnterior)
+                                .addComponent(buttonSiguiente))
+                            .addComponent(jLabelNumPagina))))
+                .addGap(15, 15, 15))
         );
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -757,6 +861,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        
+        boolean editable = !archivo.getMetadata().tieneRegistrosActivos();
+        buttonAgregarCampo1.setEnabled(editable);
+        buttonRenombrarCampo1.setEnabled(editable);
+        buttonCambiarTipo1.setEnabled(editable);
+        buttonRecudirLong1.setEnabled(editable);
+        buttonBorrarCampo1.setEnabled(editable);
+        
         refreshTablaCampos();
         DialogMenuCampos.pack();
         DialogMenuCampos.setLocationRelativeTo(this);
@@ -1109,9 +1221,138 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonSalirMenuIndicesActionPerformed
 
     private void buttonIntroducirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonIntroducirActionPerformed
-        // TODO add your handling code here:
+        if (archivo == null) {
+            return;
+        }
+        String[] valores = null;
+        while (true) {
+            valores = pedirValores("Introducir Registro - " + archivo.getMetadata().getNombreArchivo(), valores);
+            if (valores == null) {
+                return;
+            }
+            try {
+                archivo.introducirRegistro(valores);
+                JOptionPane.showMessageDialog(DialogMenuRegistros, "Registro introducido correctamente.");
+                if (modoBusqueda) {
+                    iniciarListadoPaginado();
+                } else {
+                    cargarPaginaActual();
+                }
+                return;
+            } catch (ArchivoException ex) {
+                JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
     }//GEN-LAST:event_buttonIntroducirActionPerformed
 
+    private String[] pedirValores(String titulo, String[] previos) {
+        ArrayList<Campo> campos = archivo.getMetadata().getCampos();
+        Campo pk = archivo.getMetadata().getLlavePrimaria();
+
+        JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
+        JTextField[] cajas = new JTextField[campos.size()];
+
+        for (int i = 0; i < cajas.length; i++) {
+            Campo c = campos.get(i);
+            String marca = (c == pk) ? " (llave primaria)"
+                    : (c.isObligatorio() ? " (obligatorio)" : " (opcional)");
+            String tipoTxt = c.getTipo() == Campo.Tipo.TEXTO
+                    ? "TEXTO(" + c.getLongitudMaxima() + ")"
+                    : c.getTipo().name();
+
+            panel.add(new JLabel(c.getNombre() + " [" + tipoTxt + "]" + marca + pista(c)));
+
+            String inicial = "";
+            if (previos != null && i < previos.length && previos[i] != null) {
+                inicial = previos[i];
+            } else if (c.getValorDefecto() != null) {
+                inicial = c.getValorDefecto();
+            }
+            cajas[i] = new JTextField(inicial, 20);
+            panel.add(cajas[i]);
+        }
+
+        JScrollPane sp = new JScrollPane(panel);
+        sp.setPreferredSize(new Dimension(650, Math.min(420, 50 + 34 * cajas.length)));
+        if (JOptionPane.showConfirmDialog(DialogMenuRegistros, sp, titulo,
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return null;
+        }
+
+        String[] valores = new String[cajas.length];
+        for (int i = 0; i < valores.length; i++) {
+            valores[i] = cajas[i].getText();
+        }
+        return valores;
+    }
+    
+    private String pista(Campo c) {
+        StringBuilder sb = new StringBuilder();
+        switch (c.getTipo()) {
+            case FECHA:
+                sb.append(" [AAAA-MM-DD]");
+                break;
+            case BOOLEANO:
+                sb.append(" [true/false]");
+                break;
+            case ENUM:
+                sb.append(" ").append(c.getOpciones());
+                break;
+            default:
+                break;
+        }
+        if (c.getValorDefecto() != null) {
+            sb.append(" (defecto: ").append(c.getValorDefecto()).append(")");
+        }
+        return sb.toString();
+    }
+    
+    private void iniciarListadoPaginado() {
+        modoBusqueda = false;
+        ultimaBusqueda = null;
+        cursoresPagina.clear();
+        cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS);
+        paginaActual = 0;
+        siguienteCursor = -1L;
+        cargarPaginaActual();
+    }
+    
+    private void cargarPaginaActual() {
+        DefaultTableModel model = (DefaultTableModel) jTableRegistros.getModel();
+        model.setRowCount(0);
+        if (archivo == null) {
+            return;
+        }
+
+        try {
+            if (modoBusqueda && ultimaBusqueda != null) {
+                int total = ultimaBusqueda.offsets.size();
+                int inicio = paginaActual * TAM_PAGINA;
+                int fin = Math.min(inicio + TAM_PAGINA, total);
+                for (int i = inicio; i < fin; i++) {
+                    String[] fila = archivo.leerRegistro(ultimaBusqueda.offsets.get(i));
+                    model.addRow(fila);
+                }
+                int totalPags = Math.max(1, (int) Math.ceil((double) total / TAM_PAGINA));
+                jLabelNumPagina.setText("Pagina: " + (paginaActual + 1) + "/" + totalPags);
+                buttonAnterior.setEnabled(paginaActual > 0);
+                buttonSiguiente.setEnabled(fin < total);
+            } else {
+                long cursor = cursoresPagina.get(paginaActual);
+                Pagina p = archivo.listarPagina(cursor, TAM_PAGINA);
+                for (String[] fila : p.filas) {
+                    model.addRow(fila);
+                }
+                siguienteCursor = p.siguiente;
+                jLabelNumPagina.setText("Pagina: " + (paginaActual + 1));
+                buttonAnterior.setEnabled(paginaActual > 0);
+                buttonSiguiente.setEnabled(siguienteCursor >= 0);
+            }
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
     private void buttonCruzarArchivosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCruzarArchivosActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_buttonCruzarArchivosActionPerformed
@@ -1125,6 +1366,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        if (archivo.getMetadata().getCampos().isEmpty() || archivo.getMetadata().getLlavePrimaria() == null) {
+            JOptionPane.showMessageDialog(this, "Defina los campos y la llave primaria antes de gestionar registros.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (!Files.exists(archivo.rutaDat()) || archivo.hayCambios()) {
+            if (!guardarArchivo()) {
+                return;
+            }
+        }
+        
+        txtFieldBusqueda.setText("");
+        configurarColumnasTablaRegistros();
+        iniciarListadoPaginado();
         
         DialogMenuRegistros.pack();
         DialogMenuRegistros.setVisible(true);
@@ -1132,6 +1386,201 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuRegistros.setTitle("Menú Registros: " + archivo.getMetadata().getNombreArchivo());
         DialogMenuRegistros.setVisible(true);;
     }//GEN-LAST:event_buttonAbrirMenuRegistrosActionPerformed
+
+    private void buttonSiguienteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSiguienteActionPerformed
+        if (archivo == null) {
+            return;
+        }
+        if (modoBusqueda) {
+            if (ultimaBusqueda != null && (paginaActual + 1) * TAM_PAGINA < ultimaBusqueda.offsets.size()) {
+                paginaActual++;
+                cargarPaginaActual();
+            }
+        } else if (siguienteCursor >= 0) {
+            paginaActual++;
+            if (paginaActual >= cursoresPagina.size()) {
+                cursoresPagina.add(siguienteCursor);
+            }
+            cargarPaginaActual();
+        }
+    }//GEN-LAST:event_buttonSiguienteActionPerformed
+
+    private void buttonBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBuscarActionPerformed
+        if (archivo == null) {
+            return;
+        }
+        ArrayList<Campo> campos = archivo.getMetadata().getCampos();
+        Campo pk = archivo.getMetadata().getLlavePrimaria();
+
+        JComboBox<Campo> comboCampo = new JComboBox<>(campos.toArray(new Campo[0]));
+        if (pk != null) {
+            comboCampo.setSelectedItem(pk);
+        }
+        JComboBox<String> comboTipo = new JComboBox<>(new String[]{"Exacta", "Por Rango"});
+        JTextField txtDesde = new JTextField(txtFieldBusqueda.getText().trim(), 16);
+        JTextField txtHasta = new JTextField(16);
+        txtHasta.setEnabled(false);
+
+        comboTipo.addActionListener(e -> {
+            boolean rango = comboTipo.getSelectedIndex() == 1;
+            txtHasta.setEnabled(rango);
+            if (!rango) {
+                txtHasta.setText("");
+            }
+        });
+
+        JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
+        panel.add(new JLabel("Campo:"));
+        panel.add(comboCampo);
+        panel.add(new JLabel("Tipo de búsqueda:"));
+        panel.add(comboTipo);
+        panel.add(new JLabel("Valor / Desde:"));
+        panel.add(txtDesde);
+        panel.add(new JLabel("Hasta (solo rango):"));
+        panel.add(txtHasta);
+
+        int op = JOptionPane.showConfirmDialog(DialogMenuRegistros, panel, "Buscar Registros",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (op != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        Campo campo = (Campo) comboCampo.getSelectedItem();
+        boolean esRango = comboTipo.getSelectedIndex() == 1;
+        txtFieldBusqueda.setText(txtDesde.getText().trim());
+
+        try {
+            Busqueda b = esRango
+                    ? archivo.buscarPorRango(campo, txtDesde.getText(), txtHasta.getText())
+                    : archivo.buscarPorCampo(campo, txtDesde.getText());
+
+            modoBusqueda = true;
+            ultimaBusqueda = b;
+            paginaActual = 0;
+            cargarPaginaActual();
+
+            String metodo = b.usoIndice ? "Índice Árbol B" : "Secuencial";
+            JOptionPane.showMessageDialog(DialogMenuRegistros,
+                    "Resultados encontrados: " + b.offsets.size()
+                    + "\nMétodo: " + metodo
+                    + "\nRegistros leídos: " + b.registrosLeidos
+                    + "\nNodos visitados: " + b.nodosVisitados
+                    + "\nTiempo: " + b.tiempoMs + " ms (" + b.tiempoNs + " ns)",
+                    "Métricas de Búsqueda", JOptionPane.INFORMATION_MESSAGE);
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_buttonBuscarActionPerformed
+
+    private void buttonModificarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonModificarActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonModificarActionPerformed
+
+    private void buttonBorrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBorrarActionPerformed
+        if (archivo == null) {
+            return;
+        }
+        try {
+            int offset = obtenerOffsetObjetivo("Borrar Registro");
+            if (offset < 0) {
+                return;
+            }
+            String[] valores = archivo.leerRegistro(offset);
+            ArrayList<Campo> campos = archivo.getMetadata().getCampos();
+            StringBuilder detalle = new StringBuilder("¿Desea eliminar este registro?\n\n");
+            for (int i = 0; i < campos.size(); i++) {
+                detalle.append(campos.get(i).getNombre()).append(": ").append(valores[i]).append("\n");
+            }
+
+            int resp = JOptionPane.showConfirmDialog(DialogMenuRegistros, detalle.toString(),
+                    "Confirmar Borrado", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (resp != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            archivo.borrarRegistro(offset);
+            JOptionPane.showMessageDialog(DialogMenuRegistros, "Registro eliminado correctamente.");
+
+            if (modoBusqueda) {
+                ultimaBusqueda.offsets.remove(Integer.valueOf(offset));
+                int totalPags = Math.max(1, (int) Math.ceil((double) ultimaBusqueda.offsets.size() / TAM_PAGINA));
+                if (paginaActual >= totalPags) {
+                    paginaActual = totalPags - 1;
+                }
+            } else if (jTableRegistros.getRowCount() == 1 && paginaActual > 0) {
+                paginaActual--;
+            }
+            cargarPaginaActual();
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_buttonBorrarActionPerformed
+
+    private int obtenerOffsetObjetivo(String titulo) throws ArchivoException {
+        Campo pk = archivo.getMetadata().getLlavePrimaria();
+        if (pk == null) {
+            throw new ArchivoException("El archivo no tiene llave primaria definida.");
+        }
+        int colPk = archivo.getMetadata().getCampos().indexOf(pk);
+        int filaSel = jTableRegistros.getSelectedRow();
+
+        String valorPk;
+        if (filaSel >= 0 && colPk >= 0) {
+            valorPk = String.valueOf(jTableRegistros.getValueAt(filaSel, colPk));
+        } else {
+            valorPk = JOptionPane.showInputDialog(DialogMenuRegistros,
+                    "Ingrese el valor de " + pk.getNombre() + " (Llave Primaria):",
+                    titulo, JOptionPane.QUESTION_MESSAGE);
+            if (valorPk == null) {
+                return -1;
+            }
+        }
+
+        Busqueda b = archivo.buscarPorCampo(pk, valorPk);
+        if (b.offsets.isEmpty()) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros,
+                    "No se encontró ningún registro con " + pk.getNombre() + " = " + valorPk.trim(),
+                    "Sin resultados", JOptionPane.INFORMATION_MESSAGE);
+            return -1;
+        }
+        return b.offsets.get(0);
+    }
+    
+    private void buttonListarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonListarActionPerformed
+        if (archivo == null) {
+            return;
+        }
+        txtFieldBusqueda.setText("");
+        iniciarListadoPaginado();
+    }//GEN-LAST:event_buttonListarActionPerformed
+
+    private void buttonCargarRegistroPruebaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCargarRegistroPruebaActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonCargarRegistroPruebaActionPerformed
+
+    private void buttonAnteriorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAnteriorActionPerformed
+        if (archivo == null || paginaActual <= 0) {
+            return;
+        }
+        paginaActual--;
+        cargarPaginaActual();
+    }//GEN-LAST:event_buttonAnteriorActionPerformed
+    
+    private void configurarColumnasTablaRegistros() {
+        ArrayList<Campo> campos = archivo.getMetadata().getCampos();
+        String[] columnas = new String[campos.size()];
+        for (int i = 0; i < campos.size(); i++) {
+            columnas[i] = campos.get(i).getNombre();
+        }
+        DefaultTableModel model = new DefaultTableModel(columnas, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        jTableRegistros.setModel(model);
+    }
+    
     private void refreshTablaIndices(){
         DefaultTableModel model = (DefaultTableModel) tablaIndices.getModel();
         model.setRowCount(0);
@@ -1263,10 +1712,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonAbrirMenuRegistros;
     private javax.swing.JButton buttonAceptarAgregarCampo;
     private javax.swing.JButton buttonAgregarCampo1;
+    private javax.swing.JButton buttonAnterior;
     private javax.swing.JButton buttonBorrar;
     private javax.swing.JButton buttonBorrarCampo1;
     private javax.swing.JButton buttonBorrarIndice;
-    private javax.swing.JButton buttonBucar;
+    private javax.swing.JButton buttonBuscar;
     private javax.swing.JButton buttonCambiarOrIndice;
     private javax.swing.JButton buttonCambiarTipo1;
     private javax.swing.JButton buttonCancelarAgregarCampo;
@@ -1288,6 +1738,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonSalirMenuIndices;
     private javax.swing.JButton buttonSalirPrincipal;
     private javax.swing.JButton buttonSalirRegistros;
+    private javax.swing.JButton buttonSiguiente;
     private javax.swing.JCheckBox checkBoxLlavePrimCampo;
     private javax.swing.JCheckBox checkBoxObligatorioCampo;
     private javax.swing.JComboBox<String> comboBoxTipoCampo;
@@ -1303,16 +1754,20 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel7;
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel9;
+    private javax.swing.JLabel jLabelNumPagina;
     private javax.swing.JPanel jPanelMenuArchivo;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
     private javax.swing.JSeparator jSeparator4;
     private javax.swing.JSeparator jSeparator5;
+    private javax.swing.JTable jTableRegistros;
     private javax.swing.JTable tablaCampos;
     private javax.swing.JTable tablaIndices;
+    private javax.swing.JTextField txtFieldBusqueda;
     private javax.swing.JTextField txtFieldLonMaxCampo;
     private javax.swing.JTextField txtFieldNombreCampo;
     private javax.swing.JTextField txtFieldValorDefectoCampos;

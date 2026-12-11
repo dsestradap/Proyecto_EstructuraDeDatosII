@@ -53,6 +53,9 @@ public class ContenidoMetadata {
     }
 
     public String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
+        if (registrosActivos > 0) {
+            return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
+        }
         String errorValidarNombre = validarNombre(campoNuevo.nombre, campoNuevo);
         if (!errorValidarNombre.isEmpty()) {
             return errorValidarNombre;
@@ -110,6 +113,9 @@ public class ContenidoMetadata {
     }
 
     public String renombrarCampo(Campo campo, String nombreNuevo) {
+        if (registrosActivos > 0) {
+            return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
+        }
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe.";
         }
@@ -136,6 +142,9 @@ public class ContenidoMetadata {
     }
 
     public String reducirLongitud(Campo campo, int longitudNueva) {
+        if (registrosActivos > 0) {
+            return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
+        }
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe.";
         }
@@ -157,6 +166,9 @@ public class ContenidoMetadata {
     }
 
     public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva, ArrayList<String> opciones) {
+        if (registrosActivos > 0) {
+            return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
+        }
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe";
         }
@@ -205,6 +217,9 @@ public class ContenidoMetadata {
     }
 
     public String borrarCampo(Campo campoBorrar) {
+        if (registrosActivos > 0) {
+            return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
+        }
         if (campoBorrar == null || !campos.contains(campoBorrar)) {
             return "Error. Este campo no esta contenido";
         }
@@ -660,4 +675,11 @@ public class ContenidoMetadata {
         return tamanoMinimoHueco;
     }
     
+    public long getRegistrosActivos() {
+        return registrosActivos;
+    }
+
+    public boolean tieneRegistrosActivos() {
+        return registrosActivos > 0;
+    }
 }//contenido metadata class
