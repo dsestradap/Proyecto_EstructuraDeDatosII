@@ -163,4 +163,15 @@ public class ArbolB {
     public int getGrado() {
         return grado;
     }
+    
+    public boolean actualizarOffset(Llave k, int nuevoOffset){
+        nodosVisitados = 0;
+        if(!valido || k == null)
+            return false;
+        Llave existente = raiz.buscar(k);
+        if(existente == null)
+            return false;
+        existente.setOffset(nuevoOffset);
+        return true;
+    }
 }//class arbol b

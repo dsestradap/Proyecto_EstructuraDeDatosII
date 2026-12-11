@@ -85,6 +85,12 @@ public class NodoB {
         NodoB her = hijos[i-1];
         for (int j = hijo.cantidadLlaves - 1; j >= 0; j--) 
             hijo.llaves[j+1] = hijo.llaves[j];
+        
+        if(!hijo.esHoja)
+            for (int j = hijo.cantidadLlaves; j >= 0; j--)
+                hijo.hijos[j+1] = hijo.hijos[j];
+        hijo.llaves[0] = llaves[i-1];
+        
         if(!hijo.esHoja)
             hijo.hijos[0] = her.hijos[her.cantidadLlaves];
         llaves[i-1] = her.llaves[her.cantidadLlaves - 1];
@@ -115,7 +121,7 @@ public class NodoB {
         for (int j = 0; j < z.cantidadLlaves; j++) 
             y.llaves[y.cantidadLlaves + 1 + j] = z.llaves[j];
         if(!y.esHoja){
-            for (int j = 0; j < 10; j++) 
+            for (int j = 0; j < z.cantidadLlaves; j++) 
                 y.hijos[y.cantidadLlaves + 1 + j] = z.hijos[j];
         }
         y.cantidadLlaves = y.cantidadLlaves + z.cantidadLlaves + 1;
@@ -163,6 +169,7 @@ public class NodoB {
                 hijos[i].eliminar(p);
             }else if(hijos[i+1].cantidadLlaves > arbol.minLlaves){
                 Llave s = obtenerSucesor(i);
+                llaves[i]= s;
                 hijos[i+1].eliminar(s);
             }else{
                 merge(i);
