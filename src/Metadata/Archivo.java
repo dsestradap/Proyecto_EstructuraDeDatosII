@@ -167,7 +167,6 @@ public class Archivo {
         }
         marcarCambios();
         persistirEncabezado();
-        throw new ArchivoException("Pendiente de implementar: introducirRegistro.");
     }
     
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
@@ -232,7 +231,6 @@ public class Archivo {
         }
         marcarCambios();
         persistirEncabezado();
-        throw new ArchivoException("Pendiente de implementar: borrarRegistro.");
     }
     
     public Pagina listarPagina(long cursor, int max) throws ArchivoException {
@@ -438,7 +436,7 @@ public class Archivo {
     }
     
     private int[] reservarEspacio(RandomAccessFile raf, AvailList avail, int necesario) throws ArchivoException, IOException {
-        int off = avail.reservar(necesario); // METODO DE AVAIL PENDIENTE
+        int off = avail.reservar(necesario);
         if (off >= 0) {
             return new int[]{off, leerInt(raf, off)};
         }
