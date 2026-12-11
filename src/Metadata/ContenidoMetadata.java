@@ -269,9 +269,7 @@ public class ContenidoMetadata {
         if (tamMetadata() > TAM_ENCABEZADO) {
             throw new ArchivoException("La metadata es demasiado grande para el encabezado (" + TAM_ENCABEZADO + " bytes).");
         }
-        Path tmp = java.nio.file.Paths.get(ruta.toString() + ".tmp");
-        // guardado temporal del archivo por cualquier error
-        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(tmp.toFile(), "rw")) {
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "rw")) {
             if (raf.length() < TAM_ENCABEZADO) {
                 raf.setLength(TAM_ENCABEZADO);
             }
@@ -315,11 +313,6 @@ public class ContenidoMetadata {
             raf.getFD().sync();
         } catch (java.io.IOException e) {
             throw new ArchivoException("Error de escritura: " + e.getMessage());
-        }
-        try {
-            java.nio.file.Files.move(tmp, ruta, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (java.io.IOException e) {
-            throw new ArchivoException("No se pudo reemplazar el archivo: " + e.getMessage());
         }
     }
 
