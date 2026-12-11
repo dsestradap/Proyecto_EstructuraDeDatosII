@@ -1,7 +1,19 @@
 package ClasesArbolB;
+import Metadata.ArchivoException;
 import Metadata.ContenidoMetadata;
 import Metadata.Campo;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.EOFException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
+
 public class ArbolB {
     NodoB raiz;
     int grado; //t
@@ -10,6 +22,8 @@ public class ArbolB {
     Campo.Tipo tipo ;    
     int nodosVisitados;
     boolean valido;
+    static final byte[] FIRMA = {'I', 'D', 'X', 'B'};
+    static final int GRADO_MAXIMO = 1024;
     
     public ArbolB(int grado, Campo.Tipo tipo){
         if(!validarParametros(grado, tipo).isEmpty()){
@@ -21,6 +35,7 @@ public class ArbolB {
         this.minLlaves = grado / 2 -1;
         this.tipo = tipo;
         this.raiz = new NodoB(this, true);
+        this.valido = true;
     }
     public String validarParametros(int grado, Campo.Tipo tipo){
         String error = ContenidoMetadata.validar(grado);
@@ -88,4 +103,60 @@ public class ArbolB {
         raiz.buscarRango(inicio, fin, resultado);
         return resultado;
     }
+    
+    public void guardar(File archivo) throws ArchivoException{
+        if (!valido)
+            throw new ArchivoException("El árbol no es válido, no se puede guardar.");
+        File tmp = new File(archivo.getPath() + ".tmp");
+        try (RandomAccessFile raf = new RandomAccessFile(tmp, "rw")) {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(buffer);
+            //encabezado
+            out.write(FIRMA);
+            out.writeInt(grado);
+            out.writeInt(raiz.contarLlaves());
+            //nodos - raiz y depues hijos
+            raiz.escribir(out);
+            
+            raf.setLength(0);
+            raf.write(buffer.toByteArray());
+            raf.getFD().sync();
+        } catch (Exception e) {
+            throw new ArchivoException("No se pudo guardar el índice: " + e.getMessage());
+        }try {
+            java.nio.file.Files.move(tmp.toPath(), archivo.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            throw new ArchivoException("No se pudo reemplazar el índice: " + e.getMessage());
+        }    
+    }
+    
+    public static ArbolB cargar(File archivo, Campo.Tipo tipo) throws ArchivoException {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(archivo)))) {
+            //encabezado
+            byte[] firma = new byte[4];
+            in.readFully(firma);
+            if (!java.util.Arrays.equals(firma, FIRMA))
+                throw new ArchivoException("El archivo no es un índice válido.");
+            int grado = in.readInt();
+            int total = in.readInt();
+            if (grado > GRADO_MAXIMO)
+                throw new ArchivoException("El índice está dañado (orden inválido).");
+            
+            ArbolB arbol = new ArbolB(grado, tipo);
+            if (!arbol.valido)
+                throw new ArchivoException("El índice tiene un orden o tipo inválido.");
+            //nodos
+            arbol.raiz = NodoB.leer(in, arbol);
+            
+            if (arbol.raiz.contarLlaves() != total)
+                throw new ArchivoException("El archivo de índice está dañado.");
+            return arbol;
+        } catch (EOFException e) {
+            throw new ArchivoException("El índice está dañado o incompleto.");
+        } catch (FileNotFoundException e) {
+            throw new ArchivoException("No existe el archivo de índice: " + archivo.getName());
+        } catch (IOException e) {
+            throw new ArchivoException("No se pudo cargar el índice: " + e.getMessage());
+        }
+}
 }//class arbol b

@@ -1,6 +1,9 @@
 package ClasesArbolB;
 import Metadata.ContenidoMetadata;
 import Metadata.Campo;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 public class NodoB {
     ArbolB arbol;
@@ -192,5 +195,43 @@ public class NodoB {
         }
         if(!esHoja)
             hijos[i].buscarRango(inicio, fin, resultado);
+    }
+    
+    void escribir(DataOutputStream out) throws Exception {
+        out.writeBoolean(esHoja);  
+        out.writeInt(cantidadLlaves);
+        for (int i = 0; i < cantidadLlaves; i++) {
+            out.writeUTF(llaves[i].valor);
+            out.writeInt(llaves[i].offset);
+        }
+        if(!esHoja)
+            for (int i = 0; i <= cantidadLlaves; i++)
+                hijos[i].escribir(out);
+    }
+    
+    int contarLlaves(){
+        int total = cantidadLlaves;
+        if(!esHoja)
+            for (int i = 0; i <= cantidadLlaves; i++)
+                total += hijos[i].contarLlaves();
+        return total;
+    }
+    
+    static NodoB leer(DataInputStream in, ArbolB arbol) throws IOException {
+        boolean hoja = in.readBoolean();
+        NodoB n = new NodoB(arbol, hoja);
+        int cant = in.readInt();
+        if(cant < 0 || cant > arbol.maxLlaves)
+            throw new Exception("Nodo con cantidad de llaves inválida.");
+        n.cantidadLlaves = cant;
+        for (int i = 0; i < cant; i++) {
+            String valor = in.readUTF();
+            int offset = in.readInt();
+            n.llaves[i] = new Llave(valor, offset);
+        }
+        if(!hoja)
+            for (int i = 0; i <= cant; i++)
+                n.hijos[i] = leer(in, arbol);
+        return n;
     }
 }//class nodo b
