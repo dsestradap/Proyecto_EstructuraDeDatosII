@@ -1572,7 +1572,34 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonListarActionPerformed
 
     private void buttonCargarRegistroPruebaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCargarRegistroPruebaActionPerformed
-        // TODO add your handling code here:
+        if(archivo == null)
+            return;
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos CSV", "csv"));
+        if (fc.showOpenDialog(DialogMenuRegistros) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        long t0 = System.nanoTime();
+        DialogMenuRegistros.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        try {
+            Metadata.ResumenCarga r = archivo.cargarCSV(fc.getSelectedFile());
+            String msg = "Insertados: " + r.insertados
+                    + "\nRechazados: " + r.rechazados
+                    + "\nTiempo: " + String.format("%.2f", (System.nanoTime() - t0) / 1_000_000_000.0) + " s";
+            if (!r.errores.isEmpty()) {
+                msg += "\n\nPrimeros errores:";
+                for (int i = 0; i < Math.min(10, r.errores.size()); i++) 
+                    msg += "\n" + r.errores.get(i);
+        }
+        JOptionPane.showMessageDialog(DialogMenuRegistros, msg, "Carga de registros",
+        r.rechazados == 0 ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        } finally {
+            DialogMenuRegistros.setCursor(java.awt.Cursor.getDefaultCursor());
+        }
+        txtFieldBusqueda.setText("");
+        iniciarListadoPaginado();
     }//GEN-LAST:event_buttonCargarRegistroPruebaActionPerformed
 
     private void buttonAnteriorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAnteriorActionPerformed
