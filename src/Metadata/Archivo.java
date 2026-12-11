@@ -363,7 +363,7 @@ public class Archivo {
                 for (Llave l : r) {
                     b.offsets.add(l.getOffset());
                 }
-                b.registrosLeidos = b.offsets.size();
+                b.registrosLeidos = 0;
             } else {
                 final Campo.Tipo tipo = campo.getTipo();
                 escanear(raf, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
@@ -382,7 +382,7 @@ public class Archivo {
             throw new ArchivoException("No se pudo comparar el valor buscado con los datos del campo " + campo.getNombre() + ".");
         }
         b.tiempoNs = System.nanoTime() - t0;
-        b.tiempoMs = b.tiempoNs / 1000000;
+        b.tiempoMs = b.tiempoNs / 1000000.0;
         return b;
     }
     

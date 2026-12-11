@@ -106,6 +106,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonSiguiente = new javax.swing.JButton();
         jLabelNumPagina = new javax.swing.JLabel();
         txtFieldBusqueda = new javax.swing.JTextField();
+        buttonPoliticaFit = new javax.swing.JButton();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -301,6 +302,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGap(88, 88, 88)
                         .addComponent(jLabel2)))
                 .addContainerGap(56, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuArchivoLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(buttonSalirArchivo1, javax.swing.GroupLayout.PREFERRED_SIZE, 84, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(20, 20, 20))
             .addGroup(DialogMenuArchivoLayout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(DialogMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
@@ -309,10 +314,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
                     .addComponent(buttonCrearArchivo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(buttonCerrarArchivo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuArchivoLayout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(buttonSalirArchivo1, javax.swing.GroupLayout.PREFERRED_SIZE, 84, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(20, 20, 20))
         );
         DialogMenuArchivoLayout.setVerticalGroup(
             DialogMenuArchivoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -329,7 +330,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addComponent(buttonGuardarArchivo1)
                 .addGap(18, 18, 18)
                 .addComponent(buttonCerrarArchivo1)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 137, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 87, Short.MAX_VALUE)
                 .addComponent(buttonSalirArchivo1)
                 .addGap(24, 24, 24))
         );
@@ -672,6 +673,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
         jLabelNumPagina.setText("Pagina: ");
 
+        buttonPoliticaFit.setText("Cambiar Politica Fit");
+        buttonPoliticaFit.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonPoliticaFitActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
         DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
         DialogMenuRegistrosLayout.setHorizontalGroup(
@@ -687,7 +695,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
                             .addComponent(buttonModificar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonListar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonBorrar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(buttonCargarRegistroPrueba, javax.swing.GroupLayout.Alignment.LEADING))
+                            .addComponent(buttonCargarRegistroPrueba, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonPoliticaFit, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addGap(88, 88, 88)
                         .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
@@ -725,6 +734,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addComponent(buttonCargarRegistroPrueba)
                 .addGap(18, 18, 18)
                 .addComponent(buttonCruzarArchivos)
+                .addGap(18, 18, 18)
+                .addComponent(buttonPoliticaFit)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
                 .addContainerGap(71, Short.MAX_VALUE)
@@ -938,21 +949,27 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonSalirActionPerformed
 
     private void buttonCrearArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCrearArchivo1ActionPerformed
-        if (!confirmarCambios()) {
-            return;
-        }
-        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
-        if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        java.io.File f = fc.getSelectedFile().getAbsoluteFile();
-        try {
-            archivo = Archivo.crear(f.getParentFile(), quitarExtension(f.getName()));
-        } catch (ArchivoException ex) {
-            mostrarError(ex.getMessage());
-            return;
-        }
-        JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo creado: " + archivo.getMetadata().getNombreArchivo() + " Ahora agregue campos desde el Menú Campos.");
+    if (!confirmarCambios()) {
+        return;
+    }
+    javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+    if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+        return;
+    }
+    java.io.File f = fc.getSelectedFile().getAbsoluteFile();
+
+    ContenidoMetadata.PoliticaFit politica = elegirPolitica(ContenidoMetadata.PoliticaFit.FIRSTFIT);
+    if (politica == null) 
+        return; 
+    try {
+        archivo = Archivo.crear(f.getParentFile(), quitarExtension(f.getName()));
+    } catch (ArchivoException ex) {
+        mostrarError(ex.getMessage());
+        return;
+    }
+    archivo.getMetadata().setPoliticaFit(politica);
+
+    JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo creado: " + archivo.getMetadata().getNombreArchivo() + "\nPolítica: " + archivo.getMetadata().getPoliticaFit() + "\nAhora agregue campos desde el Menú Campos.");
     }//GEN-LAST:event_buttonCrearArchivo1ActionPerformed
 
     private void buttonListarArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonListarArchivo1ActionPerformed
@@ -1465,7 +1482,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                     + "\nMétodo: " + metodo
                     + "\nRegistros leídos: " + b.registrosLeidos
                     + "\nNodos visitados: " + b.nodosVisitados
-                    + "\nTiempo: " + b.tiempoMs + " ms (" + b.tiempoNs + " ns)",
+                    + "\nTiempo: " + String.format("%.3f", b.tiempoMs) + " ms (" + b.tiempoNs + " ns)",
                     "Métricas de Búsqueda", JOptionPane.INFORMATION_MESSAGE);
         } catch (ArchivoException ex) {
             JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -1565,6 +1582,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
         paginaActual--;
         cargarPaginaActual();
     }//GEN-LAST:event_buttonAnteriorActionPerformed
+
+    private void buttonPoliticaFitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonPoliticaFitActionPerformed
+        if (archivo == null) 
+            return;
+        ContenidoMetadata m = archivo.getMetadata();
+        ContenidoMetadata.PoliticaFit nueva = elegirPolitica(m.getPoliticaFit());
+        if (nueva == null || nueva == m.getPoliticaFit())
+            return;
+        
+        m.setPoliticaFit(nueva);
+        archivo.marcarCambios();
+        JOptionPane.showMessageDialog(DialogMenuArchivo, "Política cambiada a " + nueva);
+    }//GEN-LAST:event_buttonPoliticaFitActionPerformed
     
     private void configurarColumnasTablaRegistros() {
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
@@ -1691,6 +1721,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
         return archivo.getMetadata().getIndices().get(fila);
     }
     
+    private ContenidoMetadata.PoliticaFit elegirPolitica(ContenidoMetadata.PoliticaFit actual){
+        JComboBox<ContenidoMetadata.PoliticaFit> combo  = new JComboBox<>(ContenidoMetadata.PoliticaFit.values());        combo.setSelectedItem(actual); // arranca en la política actual
+        int op = JOptionPane.showConfirmDialog(null, combo, "Política de reutilización de huecos", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (op != JOptionPane.OK_OPTION) 
+            return null;
+        return (ContenidoMetadata.PoliticaFit) combo.getSelectedItem();
+    }
+    
 
     public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(new Runnable() {
@@ -1731,6 +1769,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonListarArchivo1;
     private javax.swing.JButton buttonMenuIndices;
     private javax.swing.JButton buttonModificar;
+    private javax.swing.JButton buttonPoliticaFit;
     private javax.swing.JButton buttonRecudirLong1;
     private javax.swing.JButton buttonRenombrarCampo1;
     private javax.swing.JButton buttonSalir;
