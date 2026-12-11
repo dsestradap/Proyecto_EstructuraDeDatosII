@@ -21,7 +21,6 @@ public class ContenidoMetadata {
     public static final int ORDEN_DEFECTO = 6;
 
     //llaves foraneas
-    
     public enum PoliticaFit {
         FIRSTFIT, BESTFIT, WORSTFIT
     };
@@ -193,7 +192,7 @@ public class ContenidoMetadata {
             return "Error. " + errorValorDefecto;
         }
         if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO || tipoNuevo == Campo.Tipo.ENUM) {
-            return "Error. Este campo es la llave primaria, y la llave primaria no puede ser "+ tipoNuevo.name().toLowerCase();
+            return "Error. Este campo es la llave primaria, y la llave primaria no puede ser " + tipoNuevo.name().toLowerCase();
         }
         //llave foranea
         // validar defecto
@@ -223,14 +222,14 @@ public class ContenidoMetadata {
         campos.remove(campoBorrar);
         return "Campo borrado correctamente.";
     }
-    
-    private static int tamanioUTF(String s){
-        int n = 2; 
-        for (int i = 0; i < s.length(); i++){
+
+    private static int tamanioUTF(String s) {
+        int n = 2;
+        for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c >= 0x0001 && c <= 0x007F){
+            if (c >= 0x0001 && c <= 0x007F) {
                 n += 1;
-            } else if (c > 0x07FF){
+            } else if (c > 0x07FF) {
                 n += 3;
             } else {
                 n += 2;
@@ -238,8 +237,8 @@ public class ContenidoMetadata {
         }
         return n;
     }
-    
-    private int tamMetadata(){
+
+    private int tamMetadata() {
         int t = PREFIJO;
         t += tamanioUTF(nombreArchivo) + tamanioUTF(politicaFit.name());
         t += 36; // hueco minimo 4, cabeza 8, activos 8, eliminados 8, bytes libres 8
@@ -277,7 +276,7 @@ public class ContenidoMetadata {
             raf.write(FIRMA);
             raf.writeShort(versionFormato);
             raf.writeInt(0);
-            
+
             raf.writeUTF(nombreArchivo);
             raf.writeUTF(politicaFit.name());
             raf.writeInt(tamanoMinimoHueco);
@@ -332,12 +331,12 @@ public class ContenidoMetadata {
             if (m.versionFormato != VERSION_ACTUAL) {
                 throw new ArchivoException("Versión de formato no soportada.");
             }
-            
+
             int largo = raf.readInt();
             if (largo < 0 || largo > TAM_ENCABEZADO - PREFIJO) {
                 throw new ArchivoException("Metadata dañada (longitud inválida).");
             }
-            
+
             m.nombreArchivo = raf.readUTF();
             try {
                 m.politicaFit = PoliticaFit.valueOf(raf.readUTF());
@@ -400,8 +399,8 @@ public class ContenidoMetadata {
                     m.llavePrimaria = c;
                 }
             }
-            
-            if (raf.getFilePointer() != PREFIJO + largo){
+
+            if (raf.getFilePointer() != PREFIJO + largo) {
                 throw new ArchivoException("Metadata dañada (longitud no coincide).");
             }
         } catch (java.io.EOFException e) {
@@ -639,6 +638,26 @@ public class ContenidoMetadata {
 
     public void setPoliticaFit(PoliticaFit politicaFit) {
         this.politicaFit = politicaFit;
+    }
+
+    public long getByteLibres() {
+        return byteLibres;
+    }
+
+    public void setByteLibres(long byteLibres) {
+        this.byteLibres = byteLibres;
+    }
+
+    public void setCabeza(int cabeza) {
+        this.cabeza = cabeza;
+    }
+
+    public int getCabeza() {
+        return cabeza;
+    }
+
+    public int getTamanoMinimoHueco() {
+        return tamanoMinimoHueco;
     }
     
 }//contenido metadata class

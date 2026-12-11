@@ -2,11 +2,19 @@ package AvailList;
 
 import Metadata.ArchivoException;
 import Metadata.ContenidoMetadata;
+import static Metadata.ContenidoMetadata.PoliticaFit.BESTFIT;
+import static Metadata.ContenidoMetadata.PoliticaFit.FIRSTFIT;
+import static Metadata.ContenidoMetadata.PoliticaFit.WORSTFIT;
 import java.io.RandomAccessFile;
 
 public class AvailList {
 
     private static final int TAM_META_HUECO = 17;
+    private static final int TAM_INT = 4;
+
+    private static final byte MARCA_HUECO = 0;
+    private static final byte MARCA_ACTIVO = 1;
+
     private static final int POS_TAMANO = 0;
     private static final int POS_MARCA = 4;
     private static final int POS_ANTERIOR = 5;
@@ -18,60 +26,180 @@ public class AvailList {
         this.raf = raf;
         this.meta = meta;
     }
-    
-    void buscarHueco(int tamanoNecesario){
-        switch (meta.getPoliticaFit()) {
-            case FIRSTFIT:
-                buscarFirstFit();
-                break;
-            case BESTFIT:
-                buscarBestFit();
-                break;
-            case WORSTFIT:
-                buscarWorstFit();
-                break;
-        }
-    }
-    void buscarFirstFit(){
-        
-    }
-
-    void buscarBestFit() {
-
-    }
-
-    void buscarWorstFit() {
-
-    }
 
     int leerTamano(int offset) throws ArchivoException {
         try {
-            raf.seek(offset + POS_TAMANO );
+            raf.seek(offset + POS_TAMANO);
             return raf.readInt();
         } catch (java.io.IOException e) {
-             throw new ArchivoException("No se pudo leer el tamaño del hueco: " + e.getMessage());
+            throw new ArchivoException("No se pudo leer el tamaño del hueco: " + e.getMessage());
         }
     }
 
-    int leerSiguiente(int offset) throws ArchivoException{
+    int leerSiguiente(int offset) throws ArchivoException {
         try {
-            raf.seek(offset + POS_SIGUIENTE );
+            raf.seek(offset + POS_SIGUIENTE);
             return raf.readInt();
         } catch (java.io.IOException e) {
-             throw new ArchivoException("No se pudo leer el siguiente del hueco: " + e.getMessage());
+            throw new ArchivoException("No se pudo leer el siguiente del hueco: " + e.getMessage());
         }
     }
-    
-    int leerAnterior(int offset)throws ArchivoException{
+
+    int leerAnterior(int offset) throws ArchivoException {
         try {
             raf.seek(offset + POS_ANTERIOR);
             return raf.readInt();
         } catch (java.io.IOException e) {
-             throw new ArchivoException("No se pudo leer el anterior del hueco: " + e.getMessage());
+            throw new ArchivoException("No se pudo leer el anterior del hueco: " + e.getMessage());
         }
     }
+
+    void escribirHueco(int offset, int tamano, int anterior, int siguiente) throws ArchivoException {
+        if (tamano < TAM_META_HUECO) {
+            throw new ArchivoException("El tamaño minimo: " + TAM_META_HUECO + ". El tamaño que se recibio: " + tamano);
+        }
+        try {
+            raf.seek(offset + POS_TAMANO);
+            raf.writeInt(tamano);
+            raf.writeByte(MARCA_HUECO);
+            raf.writeInt(anterior);
+            raf.writeInt(siguiente);
+            raf.seek(offset + tamano - TAM_INT);
+            raf.writeInt(tamano);
+        } catch (java.io.IOException e) {
+            throw new ArchivoException("No se pudo escribir el hueco: " + e.getMessage());
+        }
+    }
+
+    void escribirAnterior(int offset, int valor) throws ArchivoException {
+        try {
+            raf.seek(offset + POS_ANTERIOR);
+            raf.writeInt(valor);
+        } catch (java.io.IOException e) {
+            throw new ArchivoException("No se pudo escribir el anterior  del hueco: " + e.getMessage());
+        }
+    }
+
+    void escribirSiguiente(int offset, int valor) throws ArchivoException {
+        try {
+            raf.seek(offset + POS_SIGUIENTE);
+            raf.writeInt(valor);
+        } catch (java.io.IOException e) {
+            throw new ArchivoException("No se pudo escribir el siguiente del hueco: " + e.getMessage());
+        }
+    }
+
+    boolean esHueco(int offset) throws ArchivoException {
+        try {
+            if (offset < 0 || offset + POS_MARCA >= raf.length()) {
+                return false;
+            }
+            raf.seek(offset + POS_MARCA);
+            byte valor = raf.readByte();
+            return valor == MARCA_HUECO;
+        } catch (java.io.IOException e) {
+            throw new ArchivoException("No se pudo leer la marca: " + e.getMessage());
+        }
+    }
+
+    void insertarEnLista(int offset, int tamano) throws ArchivoException {
+        int viejaCabeza = meta.getCabeza();
+        escribirHueco(offset, tamano, -1, viejaCabeza);
+        if (viejaCabeza != -1) {
+            escribirAnterior(viejaCabeza, offset);
+        }
+        meta.setCabeza(offset);
+        meta.setByteLibres(meta.getByteLibres() + tamano);
+    }
+
+    void sacarDeLista(int offset) throws ArchivoException {
+        int ant = leerAnterior(offset);
+        int sig = leerSiguiente(offset);
+        int tam = leerTamano(offset);
+        if (ant != -1) {
+            escribirSiguiente(ant, sig);
+        } else {
+            meta.setCabeza(sig);
+        }
+        if (sig != -1) {
+            escribirAnterior(sig, ant);
+        }
+        meta.setByteLibres(meta.getByteLibres() - tam);
+    }
+
+    int buscarHueco(int tamanoNecesario) throws ArchivoException {
+        switch (meta.getPoliticaFit()) {
+            case FIRSTFIT -> {
+                return buscarFirstFit(tamanoNecesario);
+            }
+            case BESTFIT -> {
+                return buscarBestFit(tamanoNecesario);
+            }
+            case WORSTFIT -> {
+                return buscarWorstFit(tamanoNecesario);
+            }
+        }
+        return -1;
+    }
+
+    int buscarFirstFit(int tamanoNecesario) throws ArchivoException {
+        int actual = meta.getCabeza();
+        while (actual != -1) {
+            int tam = leerTamano(actual);
+            if (cabe(tam, tamanoNecesario)) {
+                return actual;
+            } else {
+                actual = leerSiguiente(actual);
+            }
+        }
+        return -1;
+    }
+
+    int buscarBestFit(int tamanoNecesario) throws ArchivoException {
+        int actual = meta.getCabeza();
+        int mejorOffset= -1;
+        int mejorTam = Integer.MAX_VALUE;
+        while (actual != -1) {
+            int tamActual = leerTamano(actual);
+            if (cabe(tamActual, tamanoNecesario) && tamActual < mejorTam) {
+                mejorOffset= actual;
+                mejorTam= tamActual;
+            }
+            actual = leerSiguiente(actual);
+
+        }
+        return mejorOffset;
+    }
+
+    int buscarWorstFit(int tamanoNecesario) throws ArchivoException {
+        int actual = meta.getCabeza();
+        int mejorOffset= -1;
+        int mejorTam = -1;
+        while (actual != -1) {
+            int tamActual = leerTamano(actual);
+            if (cabe(tamActual, tamanoNecesario) && tamActual > mejorTam) {
+                mejorOffset= actual;
+                mejorTam= tamActual;
+            }
+            actual = leerSiguiente(actual);
+
+        }
+        return mejorOffset;
+    }
+
+    private boolean cabe(int tam, int necesario) {
+        return tam >= necesario;
+    }
     
-    void escribirHueco(int offset, int tamano, int anteior, int siguiente){
-        
+    int dividirHueco(int offset, int necesario)throws ArchivoException{
+        int tam = leerTamano(offset);
+        sacarDeLista(offset);
+        int sobrante = tam - necesario;
+        if(sobrante >= meta.getTamanoMinimoHueco()){
+            insertarEnLista(offset + necesario, sobrante);
+            return necesario;
+        }else{
+            return tam;
+        }
     }
 }
