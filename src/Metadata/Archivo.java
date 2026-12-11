@@ -224,7 +224,7 @@ public class Archivo {
             String[] valores = leerEn(raf, offset);
             int slot = leerInt(raf, offset);
             quitarLlaves(valores, offset);
-            //avail.liberar(offset, slot); METODO PENDIENTE AVAIL LIST
+            avail.liberar(offset, slot); 
             metadata.registrosActivos--;
             metadata.registrosEliminados++;
         } catch (IOException e) {

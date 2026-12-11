@@ -19,6 +19,7 @@ public class AvailList {
     private static final int POS_MARCA = 4;
     private static final int POS_ANTERIOR = 5;
     private static final int POS_SIGUIENTE = 9;
+    private int ultimoTamanoReservado;
     private final RandomAccessFile raf;
     private final ContenidoMetadata meta;
 
@@ -157,13 +158,13 @@ public class AvailList {
 
     int buscarBestFit(int tamanoNecesario) throws ArchivoException {
         int actual = meta.getCabeza();
-        int mejorOffset= -1;
+        int mejorOffset = -1;
         int mejorTam = Integer.MAX_VALUE;
         while (actual != -1) {
             int tamActual = leerTamano(actual);
             if (cabe(tamActual, tamanoNecesario) && tamActual < mejorTam) {
-                mejorOffset= actual;
-                mejorTam= tamActual;
+                mejorOffset = actual;
+                mejorTam = tamActual;
             }
             actual = leerSiguiente(actual);
 
@@ -173,13 +174,13 @@ public class AvailList {
 
     int buscarWorstFit(int tamanoNecesario) throws ArchivoException {
         int actual = meta.getCabeza();
-        int mejorOffset= -1;
+        int mejorOffset = -1;
         int mejorTam = -1;
         while (actual != -1) {
             int tamActual = leerTamano(actual);
             if (cabe(tamActual, tamanoNecesario) && tamActual > mejorTam) {
-                mejorOffset= actual;
-                mejorTam= tamActual;
+                mejorOffset = actual;
+                mejorTam = tamActual;
             }
             actual = leerSiguiente(actual);
 
@@ -190,16 +191,39 @@ public class AvailList {
     private boolean cabe(int tam, int necesario) {
         return tam >= necesario;
     }
-    
-    int dividirHueco(int offset, int necesario)throws ArchivoException{
+
+    int dividirHueco(int offset, int necesario) throws ArchivoException {
         int tam = leerTamano(offset);
         sacarDeLista(offset);
         int sobrante = tam - necesario;
-        if(sobrante >= meta.getTamanoMinimoHueco()){
+        if (sobrante >= meta.getTamanoMinimoHueco()) {
             insertarEnLista(offset + necesario, sobrante);
             return necesario;
-        }else{
+        } else {
             return tam;
         }
+    }
+
+    public int reservar(int tamano) throws ArchivoException {
+        int offset = buscarHueco(tamano);
+        if (offset == -1) {
+            ultimoTamanoReservado = tamano;
+            return -1;
+        }
+        ultimoTamanoReservado = dividirHueco(offset, tamano);
+        return offset;
+    }
+
+    public int getUltimoTamanoReservado() {
+        return ultimoTamanoReservado;
+    }
+    public void liberar(int offset, int tamano)throws ArchivoException{
+        int posSiguiente = offset + tamano;
+        if(esHueco(posSiguiente)){
+            int tamSiguiente= leerTamano(posSiguiente);
+            sacarDeLista(posSiguiente);
+            tamano += tamSiguiente; 
+        }
+        insertarEnLista(offset, tamano);
     }
 }
