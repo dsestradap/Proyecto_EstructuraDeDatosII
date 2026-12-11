@@ -1,6 +1,7 @@
 package ClasesArbolB;
 import Metadata.ContenidoMetadata;
 import Metadata.Campo;
+import java.util.ArrayList;
 public class NodoB {
     ArbolB arbol;
     Llave[] llaves;//t-1
@@ -175,4 +176,21 @@ public class NodoB {
             hijos[i].eliminar(k);
         }//else
     }//eliminar
+    
+    void buscarRango(Llave inicio, Llave fin, ArrayList<Llave> resultado){
+        arbol.nodosVisitados++;
+        int i = buscarEnNodo(inicio);
+        while(i < cantidadLlaves){
+            if(!esHoja && arbol.comparar(llaves[i], inicio) != 0)
+                hijos[i].buscarRango(inicio, fin, resultado);
+            if(arbol.comparar(llaves[i], fin) > 0)
+                return;
+            resultado.add(llaves[i]);
+            if(arbol.comparar(llaves[i], fin) == 0)
+                return;
+            i++;
+        }
+        if(!esHoja)
+            hijos[i].buscarRango(inicio, fin, resultado);
+    }
 }//class nodo b

@@ -1,6 +1,7 @@
 package ClasesArbolB;
 import Metadata.ContenidoMetadata;
 import Metadata.Campo;
+import java.util.ArrayList;
 public class ArbolB {
     NodoB raiz;
     int grado; //t
@@ -75,5 +76,16 @@ public class ArbolB {
 
     public boolean isValido(){
         return valido;
+    }
+    
+    public ArrayList<Llave> buscarRango(Llave inicio, Llave fin){
+        nodosVisitados = 0;
+        ArrayList<Llave> resultado = new ArrayList<>();
+        if(raiz == null || inicio == null || fin == null)
+            return resultado;
+        if(comparar(inicio, fin) > 0)
+            return resultado;
+        raiz.buscarRango(inicio, fin, resultado);
+        return resultado;
     }
 }//class arbol b
