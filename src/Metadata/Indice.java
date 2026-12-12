@@ -1,10 +1,11 @@
 
+
 package Metadata;
 
 public class Indice {
     Campo campo;            
     int ordenArbol;                        
-    String nombreArchivo;   
+    String nombreArchivo; 
 
     public Indice(Campo campo, int ordenArbol, String nombreArchivo) {
         this.campo = campo;

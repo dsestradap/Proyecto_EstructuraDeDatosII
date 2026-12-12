@@ -392,6 +392,7 @@ public class ContenidoMetadata {
             for (int i = 0; i < ni; i++) {
                 String nombreCampo = raf.readUTF();
                 int orden = raf.readUnsignedShort();
+                boolean unico = raf.readBoolean();
                 String archivoIndice = raf.readUTF();
                 Campo campo = null;
                 for (Campo c : m.campos) {

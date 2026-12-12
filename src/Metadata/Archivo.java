@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public class Archivo {
-    
+
     private final Path carpeta;
     private final String base;
     private final ContenidoMetadata metadata;
@@ -31,17 +31,25 @@ public class Archivo {
     private static final int MAX_ERRORES = 0;
 
     private Archivo(Path carpeta, String base, ContenidoMetadata metadata, boolean cambios) {
-        this.carpeta = carpeta; this.base = base; this.metadata = metadata; this.cambios = cambios;
+        this.carpeta = carpeta;
+        this.base = base;
+        this.metadata = metadata;
+        this.cambios = cambios;
     }
 
     public static String validarNombreBase(String n) {
-        if (n == null || n.isEmpty()) return "El nombre no puede estar vacío.";
-        if (n.length() > 100) return "El nombre es demasiado largo.";
-        if (!n.matches("[A-Za-z0-9_\\-]+"))
+        if (n == null || n.isEmpty()) {
+            return "El nombre no puede estar vacío.";
+        }
+        if (n.length() > 100) {
+            return "El nombre es demasiado largo.";
+        }
+        if (!n.matches("[A-Za-z0-9_\\-]+")) {
             return "Use solo letras, números, guion y guion bajo (sin espacios ni acentos).";
+        }
         return "";
     }
-    
+
     public static Archivo crear(File carpeta, String nombre) throws ArchivoException {
         String e = validarNombreBase(nombre);
         if (!e.isEmpty()) {
@@ -71,19 +79,18 @@ public class Archivo {
         return a;
     }
 
-
     public void guardar() throws ArchivoException {
         metadata.guardar(rutaDat());
         arboles.keySet().retainAll(metadata.getIndices());
-        for(Indice indice : metadata.getIndices()){
+        for (Indice indice : metadata.getIndices()) {
             ArbolB arbol = getArbol(indice);
-            if(arbol.getGrado() != indice.getOrdenArbol()){
+            if (arbol.getGrado() != indice.getOrdenArbol()) {
                 reconstruirIndice(indice);
                 arbol = arboles.get(indice);
             }
             arbol.guardar(rutaIndice(indice));
         }
-        
+
         try {
             for (String idx : metadata.indicesPorBorrar) {
                 Files.deleteIfExists(carpeta.resolve(idx));
@@ -111,59 +118,75 @@ public class Archivo {
         cambios = true;
     }
 
-
     public Path rutaDat() {
         return carpeta.resolve(base + ".dat");
     }
-    
-    private File rutaIndice(Indice indice){
+
+    private File rutaIndice(Indice indice) {
         return carpeta.resolve(indice.getNombreArchivo()).toFile();
     }
-    
-    private ArbolB crearArbolVacio(Indice indice) throws ArchivoException{
+
+    private ArbolB crearArbolVacio(Indice indice) throws ArchivoException {
         ArbolB arbol = new ArbolB(indice.getOrdenArbol(), indice.getCampo().getTipo());
-        if(!arbol.isValido())
+        if (!arbol.isValido()) {
             throw new ArchivoException("No se pudo crear el indice de " + indice.getCampo().getNombre() + ".");
+        }
         return arbol;
     }
-    
-    public ArbolB getArbol(Indice indice) throws ArchivoException{
+
+    public ArbolB getArbol(Indice indice) throws ArchivoException {
         ArbolB arbol = arboles.get(indice);
-        if(arbol == null){
+        if (arbol == null) {
             arbol = crearArbolVacio(indice);
             arboles.put(indice, arbol);
         }
         return arbol;
     }
-    
-    public void reconstruirIndice(Indice indice) throws ArchivoException{
-        ArbolB nuevo = crearArbolVacio(indice);
-        if(metadata.registrosActivos > 0){
-            //recorrer .dat registro
-            //mandar mensaje de indices reconstruidos
+
+    public void reconstruirIndice(Indice indice) throws ArchivoException {
+        final ArbolB nuevo = crearArbolVacio(indice);
+        final int ip = metadata.getCampos().indexOf(indice.getCampo());
+        if (ip < 0) {
+            throw new ArchivoException("El campo del indice no existe en el archivo.");
+        }
+        if (metadata.registrosActivos > 0 && Files.exists(rutaDat())) {
+            try (RandomAccessFile raf = abrirDat("r")) {
+                escanear(raf, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
+                    if (!v[ip].isEmpty()) {
+                        if (!nuevo.insertar(new Llave(v[ip], off))) {
+                            throw new ArchivoException("Valor duplicado al reconstruir el indice de "
+                                    + indice.getCampo().getNombre() + ": " + v[ip]);
+                        }
+                    }
+                    return true;
+                });
+            } catch (IOException e) {
+                throw new ArchivoException("Error de disco al reconstruir el indice: " + e.getMessage());
+            }
         }
         arboles.put(indice, nuevo);
         cambios = true;
     }
-    
-    private void cargarIndices() throws ArchivoException{
+
+    private void cargarIndices() throws ArchivoException {
         arboles.clear();
-        for(Indice indice : metadata.getIndices()){
+        for (Indice indice : metadata.getIndices()) {
             File f = rutaIndice(indice);
-            if(!f.exists()){
+            if (!f.exists()) {
                 reconstruirIndice(indice);
                 continue;
             }
             ArbolB arbol = ArbolB.cargar(f, indice.getCampo().getTipo());
-            if(arbol.getGrado() != indice.getOrdenArbol())
+            if (arbol.getGrado() != indice.getOrdenArbol()) {
                 reconstruirIndice(indice);
-            else
+            } else {
                 arboles.put(indice, arbol);
+            }
         }//for
     }//cargar indices
-    
+
     public void introducirRegistro(String[] valores) throws ArchivoException {
-         final String[] v = normalizar(valores);
+        final String[] v = normalizar(valores);
         try (RandomAccessFile raf = abrirDat("rw")) {
             introducirEn(raf, new AvailList(raf, metadata), v);
         } catch (IOException e) {
@@ -172,7 +195,7 @@ public class Archivo {
         marcarCambios();
         persistirEncabezado();
     }
-    
+
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
             throws ArchivoException, IOException {
         String error = validarValores(valores);
@@ -192,7 +215,7 @@ public class Archivo {
         metadata.registrosActivos++;
         return ubicacion[0];
     }
-    
+
     public Busqueda buscarPorCampo(Campo campo, String valor) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
             return buscarEn(raf, campo, valor == null ? "" : valor.trim(), null);
@@ -200,7 +223,7 @@ public class Archivo {
             throw new ArchivoException("Error de disco al buscar: " + e.getMessage());
         }
     }
-    
+
     public Busqueda buscarPorRango(Campo campo, String desde, String hasta) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
             return buscarEn(raf, campo, desde == null ? "" : desde.trim(), hasta == null ? "" : hasta.trim());
@@ -208,26 +231,27 @@ public class Archivo {
             throw new ArchivoException("Error de disco al buscar: " + e.getMessage());
         }
     }
-    
+
     public String[] leerRegistro(int offset) throws ArchivoException {
-            try (RandomAccessFile raf = abrirDat("r")) {
+        try (RandomAccessFile raf = abrirDat("r")) {
             return leerEn(raf, offset);
         } catch (IOException e) {
             throw new ArchivoException("Error de disco al leer el registro: " + e.getMessage());
         }
     }
-    
+
     public void modificarRegistro(int offset, String[] nuevos) throws ArchivoException {
+
         throw new ArchivoException("Pendiente de implementar: modificarRegistro.");
     }
-    
+
     public void borrarRegistro(int offset) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("rw")) {
             AvailList avail = new AvailList(raf, metadata);
             String[] valores = leerEn(raf, offset);
             int slot = leerInt(raf, offset);
             quitarLlaves(valores, offset);
-            avail.liberar(offset, slot); 
+            avail.liberar(offset, slot);
             metadata.registrosActivos--;
             metadata.registrosEliminados++;
         } catch (IOException e) {
@@ -236,7 +260,7 @@ public class Archivo {
         marcarCambios();
         persistirEncabezado();
     }
-    
+
     public Pagina listarPagina(long cursor, int max) throws ArchivoException {
         final Pagina p = new Pagina();
         final int tamano = max <= 0 ? 20 : max;
@@ -255,65 +279,73 @@ public class Archivo {
         p.registrosLeidos = lecturas - lec0;
         return p;
     }
-    
+
     public ResumenCarga cargarCSV(File csv) throws ArchivoException {
-        if(csv == null || !csv.isFile())
+        if (csv == null || !csv.isFile()) {
             throw new ArchivoException("El archivo CSV no existe.");
+        }
         ResumenCarga resumen = new ResumenCarga();
-        try(BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(csv), StandardCharsets.UTF_8))){
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(csv), StandardCharsets.UTF_8))) {
             RandomAccessFile raf = abrirDat("rw");
             ArrayList<String> encabezado = leerFilaCSV(br);
-            if(encabezado == null)
+            if (encabezado == null) {
                 throw new ArchivoException("El CSV esta vacio");
-            
+            }
+
             int[] col = mapearColumnasCSV(encabezado);
             AvailList avail = new AvailList(raf, metadata);
             int numFila = 1;
             ArrayList<String> fila;
-            while((fila = leerFilaCSV(br)) != null){
+            while ((fila = leerFilaCSV(br)) != null) {
                 numFila++;
-                if(fila.size() == 1 && fila.get(0).trim().isEmpty())
+                if (fila.size() == 1 && fila.get(0).trim().isEmpty()) {
                     continue;
-                if(fila.size() != encabezado.size()){
+                }
+                if (fila.size() != encabezado.size()) {
                     rechazarFila(resumen, numFila, "tiene " + fila.size() + " columnas y se esperaban " + encabezado.size() + ".");
                     continue;
                 }
-                try{
+                try {
                     introducirEn(raf, avail, normalizar(armarValores(fila, col)));
                     resumen.insertados++;
-                }catch(ArchivoException e){
+                } catch (ArchivoException e) {
                     rechazarFila(resumen, numFila, e.getMessage());
                 }
             }
-            
-        }catch(IOException e){
+
+        } catch (IOException e) {
             persistirEncabezado();
             throw new ArchivoException("Error al cargar el CSV: " + e.getMessage());
         }
         guardar();
         return resumen;
     }
-    private void rechazarFila(ResumenCarga r, int fila, String motivo){
+
+    private void rechazarFila(ResumenCarga r, int fila, String motivo) {
         r.rechazados++;
-        if(r.errores.size() < MAX_ERRORES){
+        if (r.errores.size() < MAX_ERRORES) {
             r.errores.add("Fila " + fila + ": " + motivo);
         }
     }
-    private ArrayList<String> leerFilaCSV(BufferedReader br) throws IOException{
+
+    private ArrayList<String> leerFilaCSV(BufferedReader br) throws IOException {
         String linea = br.readLine();
-        if(linea == null)
+        if (linea == null) {
             return null;
+        }
         ArrayList<String> campos = new ArrayList<>();
         String actual = "";
         boolean entreComillas = false;
         int i = 0;
         while (true) {
             if (i >= linea.length()) {
-                if (!entreComillas) 
-                    break; 
-                String sig = br.readLine();
-                if (sig == null) 
+                if (!entreComillas) {
                     break;
+                }
+                String sig = br.readLine();
+                if (sig == null) {
+                    break;
+                }
                 actual += "\n";
                 linea = sig;
                 i = 0;
@@ -325,17 +357,20 @@ public class Archivo {
                     if (i + 1 < linea.length() && linea.charAt(i + 1) == '"') {
                         actual += '"';
                         i++;
-                    } else 
+                    } else {
                         entreComillas = false;
-                } else 
+                    }
+                } else {
                     actual += c;
-            } else if (c == '"') 
+                }
+            } else if (c == '"') {
                 entreComillas = true;
-            else if (c == ',') {
-                campos.add(actual); 
+            } else if (c == ',') {
+                campos.add(actual);
                 actual = "";
-            } else 
+            } else {
                 actual += c;
+            }
             i++;
         }
         campos.add(actual);
@@ -344,7 +379,8 @@ public class Archivo {
         }
         return campos;
     }
-    private int[] mapearColumnasCSV(ArrayList<String> encabezado) throws ArchivoException{
+
+    private int[] mapearColumnasCSV(ArrayList<String> encabezado) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         int[] col = new int[cs.size()];
         java.util.Arrays.fill(col, -1);
@@ -368,32 +404,92 @@ public class Archivo {
         }
         return col;
     }
-    
+
     private String[] armarValores(ArrayList<String> fila, int[] col) {
         ArrayList<Campo> cs = metadata.getCampos();
         String[] v = new String[cs.size()];
         for (int i = 0; i < v.length; i++) {
             Campo c = cs.get(i);
-            if (col[i] < 0)                        
+            if (col[i] < 0) {
                 v[i] = c.getValorDefecto() == null ? "" : c.getValorDefecto();
-            else {
+            } else {
                 v[i] = fila.get(col[i]);
-                if (c.getTipo() == Campo.Tipo.BOOLEANO) 
+                if (c.getTipo() == Campo.Tipo.BOOLEANO) {
                     v[i] = v[i].trim().toLowerCase();
+                }
             }
         }//for
-    return v;
-}
-    
+        return v;
+    }
+
     public void crearIndice(Campo campo, int orden) throws ArchivoException {
         throw new ArchivoException("Pendiente de implementar: crearIndice con registros existentes.");
     }
-    
+
     public Pagina cruzarPagina(Archivo otro, Campo propio, Campo ajeno, boolean incluirSinCoincidencia,
             long cursor, int max) throws ArchivoException {
-        throw new ArchivoException("Pendiente de implementar: cruzarPagina.");
+        String err = validarCruce(otro, propio, ajeno);
+        if (!err.isEmpty()) {
+            throw new ArchivoException(err);
+        }
+        final int ip = metadata.getCampos().indexOf(propio);
+        if (ip < 0 || otro.metadata.getCampos().indexOf(ajeno) < 0) {
+            throw new ArchivoException("El campo no pertenece al archivo.");
+        }
+        Indice ixOtro = otro.metadata.getIndicePorCampo(ajeno);
+        if (ixOtro == null) {
+            throw new ArchivoException("El archivo " + otro.metadata.getNombreArchivo()
+                    + " no tiene indice sobre " + ajeno.getNombre() + ".");
+        }
+        final ArbolB arbolOtro = otro.getArbol(ixOtro);
+        final int tamano = max <= 0 ? 20 : max;
+        final int columnasOtro = otro.metadata.getCampos().size();
+        final Pagina p = new Pagina();
+
+        int lecA0 = lecturas;
+        int lecB0 = otro.lecturas;
+        long t0 = System.nanoTime();
+        int[] nodos = {0};
+
+        try (RandomAccessFile rafA = abrirDat("r"); RandomAccessFile rafB = otro.abrirDat("r")) {
+            p.siguiente = escanear(rafA, cursor, (off, v) -> {
+                String valor = v[ip].trim();
+                String[] pareja = null;
+                if (!valor.isEmpty()) {
+                    Llave hallada = arbolOtro.buscar(new Llave(valor, 0));
+                    nodos[0] += arbolOtro.getNodosVisitados();
+                    if (hallada != null) {
+                        try {
+                            pareja = otro.leerEn(rafB, hallada.getOffset());
+                        } catch (ArchivoException ex) {
+                            System.getLogger(Archivo.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                        } catch (IOException ex) {
+                            System.getLogger(Archivo.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                        }
+                    }
+                }
+                if (pareja != null || incluirSinCoincidencia) {
+                    if (pareja == null) {
+                        pareja = new String[columnasOtro];
+                        java.util.Arrays.fill(pareja, "");
+                    }
+                    String[] fila = new String[v.length + pareja.length];
+                    System.arraycopy(v, 0, fila, 0, v.length);
+                    System.arraycopy(pareja, 0, fila, v.length, pareja.length);
+                    p.filas.add(fila);
+                }
+                return p.filas.size() < tamano;
+            });
+        } catch (IOException e) {
+            throw new ArchivoException("Error de disco al cruzar: " + e.getMessage());
+        }
+        p.registrosLeidos = (lecturas - lecA0) + (otro.lecturas - lecB0);
+        // opcional: agrega a Pagina los campos nodosVisitados (int) y tiempoMs (double)
+        // p.nodosVisitados = nodos[0];
+        // p.tiempoMs = (System.nanoTime() - t0) / 1000000.0;
+        return p;
     }
-    
+
     public String validarCruce(Archivo otro, Campo propio, Campo ajeno) {
         if (otro == null || propio == null || ajeno == null) {
             return "Seleccione el archivo y el campo de cada lado.";
@@ -419,7 +515,7 @@ public class Archivo {
             throw new ArchivoException("No se pudo abrir el archivo de datos: " + e.getMessage());
         }
     }
-    
+
     private String[] normalizar(String[] valores) {
         ArrayList<Campo> cs = metadata.getCampos();
         String[] r = new String[cs.size()];
@@ -432,11 +528,11 @@ public class Archivo {
         }
         return r;
     }
-    
-      private void persistirEncabezado() throws ArchivoException {
+
+    private void persistirEncabezado() throws ArchivoException {
         metadata.guardar(rutaDat());
     }
-      
+
     private String validarValores(String[] valores) {
         ArrayList<Campo> cs = metadata.getCampos();
         if (valores == null || valores.length != cs.size()) {
@@ -458,11 +554,11 @@ public class Archivo {
         }
         return "";
     }
-    
-     private boolean existeValorEn(RandomAccessFile raf, Campo campo, String valor) throws ArchivoException, IOException {
+
+    private boolean existeValorEn(RandomAccessFile raf, Campo campo, String valor) throws ArchivoException, IOException {
         return !buscarEn(raf, campo, valor, null).offsets.isEmpty();
     }
-     
+
     private Busqueda buscarEn(RandomAccessFile raf, Campo campo, final String desde, String hasta)
             throws ArchivoException, IOException {
         final int ip = metadata.getCampos().indexOf(campo);
@@ -514,7 +610,7 @@ public class Archivo {
         b.tiempoMs = b.tiempoNs / 1000000.0;
         return b;
     }
-    
+
     private String validarBusqueda(Campo c, String v) {
         if (v == null || v.isEmpty()) {
             return "Escriba un valor para buscar en " + c.getNombre() + ".";
@@ -544,7 +640,7 @@ public class Archivo {
     private int tamanoBloque(byte[] payload) {
         return Math.max(TAM_CABECERA_BLOQUE + payload.length + TAM_COLA_BLOQUE, metadata.tamanoMinimoHueco);
     }
-    
+
     private String[] decodificar(byte[] cuerpo, int offset) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         String[] valores = new String[cs.size()];
@@ -563,11 +659,11 @@ public class Archivo {
         }
         return valores;
     }
-    
+
     private int[] reservarEspacio(RandomAccessFile raf, AvailList avail, int necesario) throws ArchivoException, IOException {
         int off = avail.reservar(necesario);
         if (off >= 0) {
-            return new int[]{off, leerInt(raf, off)};
+            return new int[]{off, avail.getUltimoTamanoReservado()};
         }
         return new int[]{(int) raf.length(), necesario};
     }
@@ -581,17 +677,19 @@ public class Archivo {
         raf.seek(offset);
         raf.write(bb.array());
     }
-    
+
     private void agregarLlaves(String[] valores, int offset) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         for (Indice ix : metadata.getIndices()) {
             int p = cs.indexOf(ix.getCampo());
             if (p >= 0 && !valores[p].isEmpty()) {
-                getArbol(ix).insertar(new Llave(valores[p], offset));
+                if (!getArbol(ix).insertar(new Llave(valores[p], offset))) {
+                    throw new ArchivoException("Valor duplicado en el indice unico de " + ix.getCampo().getNombre() + ".");
+                }
             }
         }
     }
-    
+
     private long escanear(RandomAccessFile raf, long desde, VisitanteRegistro visitante) throws ArchivoException, IOException {
         long fin = raf.length();
         long pos = Math.max(desde, ContenidoMetadata.INICIO_DATOS);
@@ -616,28 +714,28 @@ public class Archivo {
         }
         return -1;
     }
-    
+
     private int leerInt(RandomAccessFile raf, long pos) throws IOException {
         byte[] b = new byte[4];
         raf.seek(pos);
         raf.readFully(b);
         return ByteBuffer.wrap(b).getInt();
     }
-    
+
     private void validarBloque(long pos, int tam, int marca, long finArchivo) throws ArchivoException {
         if (tam < TAM_CABECERA_BLOQUE + TAM_COLA_BLOQUE || pos + tam > finArchivo
                 || (marca != MARCA_ACTIVO && marca != MARCA_HUECO)) {
             throw new ArchivoException("El archivo de datos está dañado en el offset " + pos + ".");
         }
     }
-    
+
     private String[] leerCuerpo(RandomAccessFile raf, long offset, int tam) throws ArchivoException, IOException {
         byte[] cuerpo = new byte[tam - TAM_CABECERA_BLOQUE];
         raf.readFully(cuerpo);
         lecturas++;
         return decodificar(cuerpo, (int) offset);
     }
-    
+
     private String[] leerEn(RandomAccessFile raf, int offset) throws ArchivoException, IOException {
         if (offset < ContenidoMetadata.INICIO_DATOS || offset + TAM_CABECERA_BLOQUE > raf.length()) {
             throw new ArchivoException("Offset inválido: " + offset + ".");
@@ -653,7 +751,7 @@ public class Archivo {
         }
         return leerCuerpo(raf, offset, tam);
     }
-    
+
     private void quitarLlaves(String[] valores, int offset) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         for (Indice ix : metadata.getIndices()) {
@@ -663,4 +761,5 @@ public class Archivo {
             }
         }
     }
+
 }
