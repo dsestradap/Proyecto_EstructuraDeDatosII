@@ -1498,7 +1498,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
         try {
-            int offset = obtenerOffsetObjetivo("Borrar Registro");
+            int offset = pedirOffsetPorLlavePrimaria("Borrar Registro");
             if (offset < 0) {
                 return;
             }
@@ -1533,27 +1533,26 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_buttonBorrarActionPerformed
 
-    private int obtenerOffsetObjetivo(String titulo) throws ArchivoException {
+    private int pedirOffsetPorLlavePrimaria(String titulo) throws ArchivoException {
         Campo pk = archivo.getMetadata().getLlavePrimaria();
         if (pk == null) {
             throw new ArchivoException("El archivo no tiene llave primaria definida.");
         }
-        int colPk = archivo.getMetadata().getCampos().indexOf(pk);
-        int filaSel = jTableRegistros.getSelectedRow();
 
-        String valorPk;
-        if (filaSel >= 0 && colPk >= 0) {
-            valorPk = String.valueOf(jTableRegistros.getValueAt(filaSel, colPk));
-        } else {
-            valorPk = JOptionPane.showInputDialog(DialogMenuRegistros,
-                    "Ingrese el valor de " + pk.getNombre() + " (Llave Primaria):",
-                    titulo, JOptionPane.QUESTION_MESSAGE);
-            if (valorPk == null) {
-                return -1;
-            }
+        String valorPk = JOptionPane.showInputDialog(DialogMenuRegistros,
+                "Ingrese el valor de " + pk.getNombre() + " (Llave Primaria):",
+                titulo, JOptionPane.QUESTION_MESSAGE);
+        if (valorPk == null) {
+            return -1;
+        }
+        if (valorPk.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros,
+                    "Debe ingresar un valor para " + pk.getNombre() + ".",
+                    "Aviso", JOptionPane.WARNING_MESSAGE);
+            return -1;
         }
 
-        Busqueda b = archivo.buscarPorCampo(pk, valorPk);
+        Busqueda b = archivo.buscarPorCampo(pk, valorPk.trim());
         if (b.offsets.isEmpty()) {
             JOptionPane.showMessageDialog(DialogMenuRegistros,
                     "No se encontró ningún registro con " + pk.getNombre() + " = " + valorPk.trim(),
@@ -1636,6 +1635,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         };
         jTableRegistros.setModel(model);
+        jTableRegistros.setRowSelectionAllowed(false);
     }
     
     private void refreshTablaIndices(){
