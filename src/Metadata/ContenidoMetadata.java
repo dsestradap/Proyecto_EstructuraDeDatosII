@@ -269,7 +269,7 @@ public class ContenidoMetadata {
         }
         t += 2; // cantidad indices
         for (Indice ix : indices) {
-            t += tamanioUTF(ix.getCampo().getNombre()) + 2 + 1 + tamanioUTF(ix.getNombreArchivo());
+            t += tamanioUTF(ix.getCampo().getNombre()) + 2 + tamanioUTF(ix.getNombreArchivo());
         }
         return t;
     }
@@ -392,7 +392,6 @@ public class ContenidoMetadata {
             for (int i = 0; i < ni; i++) {
                 String nombreCampo = raf.readUTF();
                 int orden = raf.readUnsignedShort();
-                boolean unico = raf.readBoolean();
                 String archivoIndice = raf.readUTF();
                 Campo campo = null;
                 for (Campo c : m.campos) {
