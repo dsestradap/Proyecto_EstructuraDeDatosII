@@ -207,6 +207,7 @@ public class Archivo {
         if (existeValorEn(raf, pk, valores[ipk])) {
             throw new ArchivoException("Ya existe un registro con " + pk.getNombre() + " = " + valores[ipk] + ".");
         }
+        validarIndicesUnicos(valores);
         byte[] payload = codificar(valores);
         int necesario = tamanoBloque(payload);
         int[] ubicacion = reservarEspacio(raf, avail, necesario);
@@ -759,6 +760,15 @@ public class Archivo {
             if (p >= 0 && !valores[p].isEmpty()) {
                 getArbol(ix).eliminar(new Llave(valores[p], offset));
             }
+        }
+    }
+    
+    private void validarIndicesUnicos(String[] valores) throws ArchivoException {
+        ArrayList<Campo> campos = metadata.getCampos();
+        for (Indice indice : metadata.getIndices()) {
+            int posicion = campos.indexOf(indice.getCampo());
+            if (posicion >= 0 && !valores[posicion].isEmpty() && getArbol(indice).buscar(new Llave(valores[posicion], 0)) != null) 
+                throw new ArchivoException("Valor duplicado en el indice unico de " + indice.getCampo().getNombre() + ": " + valores[posicion]);
         }
     }
 
