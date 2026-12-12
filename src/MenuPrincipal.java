@@ -33,6 +33,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
     public MenuPrincipal() {
         initComponents();
 
+        
+        tablaCampos.getTableHeader().setReorderingAllowed(false);
+        tablaIndices.getTableHeader().setReorderingAllowed(false);
+        jTableRegistros.getTableHeader().setReorderingAllowed(false);
+        
         DialogMenuArchivo.setModal(true);
         DialogMenuCampos.setModal(true);
         DialogAgregarCampos.setModal(true);
@@ -342,7 +347,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
         jLabel5.setText("Nombre:");
 
-        comboBoxTipoCampo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Entero", "Decimal", "Texto", "Fecha", "Booleano", "Enum", " " }));
+        comboBoxTipoCampo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Entero", "Decimal", "Texto", "Fecha", "Booleano", "Enum", "" }));
         comboBoxTipoCampo.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 comboBoxTipoCampoActionPerformed(evt);
@@ -473,7 +478,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(checkBoxLlavePrimCampo)
                     .addComponent(jLabel9))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 27, Short.MAX_VALUE)
                 .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(buttonCancelarAgregarCampo)
                     .addComponent(buttonAceptarAgregarCampo))
@@ -697,20 +702,22 @@ public class MenuPrincipal extends javax.swing.JFrame {
                             .addComponent(buttonBorrar, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonCargarRegistroPrueba, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonPoliticaFit, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(88, 88, 88)
                         .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                .addGap(18, 18, 18)
                                 .addComponent(jLabelNumPagina, javax.swing.GroupLayout.PREFERRED_SIZE, 97, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(208, 208, 208)
+                                .addGap(278, 278, 278)
                                 .addComponent(buttonAnterior)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                 .addComponent(buttonSiguiente))
-                            .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 470, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
-                                    .addComponent(txtFieldBusqueda)
-                                    .addGap(18, 18, 18)
-                                    .addComponent(buttonBuscar))))))
+                            .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                .addGap(19, 19, 19)
+                                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                        .addComponent(txtFieldBusqueda)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(buttonBuscar))
+                                    .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 539, javax.swing.GroupLayout.PREFERRED_SIZE))))))
                 .addContainerGap(102, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -750,10 +757,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 248, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                                .addComponent(buttonAnterior)
-                                .addComponent(buttonSiguiente))
+                        .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(buttonAnterior)
+                            .addComponent(buttonSiguiente)
                             .addComponent(jLabelNumPagina))))
                 .addGap(15, 15, 15))
         );
@@ -1756,6 +1762,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
         EnumTexto.setEnabled(esEnum);
         if (!esEnum) {
             EnumTexto.setText("");
+        }
+        
+        DialogAgregarCampos.getContentPane().revalidate();
+        DialogAgregarCampos.getContentPane().repaint();
+        if (DialogAgregarCampos.isVisible()) {
+            DialogAgregarCampos.pack();
         }
     }
 
