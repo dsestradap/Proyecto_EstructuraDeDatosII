@@ -203,7 +203,7 @@ public class ContenidoMetadata {
         if (!errorValorDefecto.isEmpty()) {
             return "Error. " + errorValorDefecto;
         }
-        if (campo == llavePrimaria && tipoNuevo == Campo.Tipo.BOOLEANO || tipoNuevo == Campo.Tipo.ENUM) {
+        if (campo == llavePrimaria && (tipoNuevo == Campo.Tipo.BOOLEANO || tipoNuevo == Campo.Tipo.ENUM)) {
             return "Error. Este campo es la llave primaria, y la llave primaria no puede ser " + tipoNuevo.name().toLowerCase();
         }
         //llave foranea
@@ -674,7 +674,7 @@ public class ContenidoMetadata {
     public int getTamanoMinimoHueco() {
         return tamanoMinimoHueco;
     }
-    
+
     public long getRegistrosActivos() {
         return registrosActivos;
     }
@@ -682,4 +682,9 @@ public class ContenidoMetadata {
     public boolean tieneRegistrosActivos() {
         return registrosActivos > 0;
     }
+
+    public void setRegistrosEliminados(long registrosEliminados) {
+        this.registrosEliminados = registrosEliminados;
+    }
+    
 }//contenido metadata class
