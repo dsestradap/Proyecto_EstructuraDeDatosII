@@ -216,7 +216,7 @@ public class NodoB {
                 hijos[i].escribir(out);
     }
     
-    int contarLlaves(){
+    public int contarLlaves(){
         int total = cantidadLlaves;
         if(!esHoja)
             for (int i = 0; i <= cantidadLlaves; i++)
@@ -241,4 +241,26 @@ public class NodoB {
                 n.hijos[i] = leer(in, arbol);
         return n;
     }
+
+    public ArbolB getArbol() {
+        return arbol;
+    }
+
+    public Llave[] getLlaves() {
+        return llaves;
+    }
+
+    public NodoB[] getHijos() {
+        return hijos;
+    }
+
+    public int getCantidadLlaves() {
+        return cantidadLlaves;
+    }
+
+    public boolean isEsHoja() {
+        return esHoja;
+    }
+    
+    
 }//class nodo b
