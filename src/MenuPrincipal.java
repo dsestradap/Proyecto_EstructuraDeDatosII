@@ -1,4 +1,7 @@
 
+import Visualizaciones.ItemArbol;
+import ClasesArbolB.ArbolB;
+import ClasesArbolB.NodoB;
 import Metadata.Archivo;
 import Metadata.ArchivoException;
 import Metadata.Busqueda;
@@ -18,10 +21,14 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.TreePath;
 
 public class MenuPrincipal extends javax.swing.JFrame {
 
     private Archivo archivo;
+    private ArbolB arbolBVista;
 
     private static final int TAM_PAGINA = 10;
     private final ArrayList<Long> cursoresPagina = new ArrayList<>();
@@ -112,6 +119,16 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jLabelNumPagina = new javax.swing.JLabel();
         txtFieldBusqueda = new javax.swing.JTextField();
         buttonPoliticaFit = new javax.swing.JButton();
+        buttonVisualizarArbolB = new javax.swing.JButton();
+        jLabel14 = new javax.swing.JLabel();
+        jSeparator7 = new javax.swing.JSeparator();
+        DialogVisualArbolB = new javax.swing.JDialog();
+        jScrollPane4 = new javax.swing.JScrollPane();
+        jTreeArbolB = new javax.swing.JTree();
+        jLabel13 = new javax.swing.JLabel();
+        jSeparator6 = new javax.swing.JSeparator();
+        jButtonCerrarArbol = new javax.swing.JButton();
+        jtxtFieldInfoArbol = new javax.swing.JTextField();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -685,6 +702,16 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
+        buttonVisualizarArbolB.setText("Arbol B");
+        buttonVisualizarArbolB.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonVisualizarArbolBActionPerformed(evt);
+            }
+        });
+
+        jLabel14.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel14.setText("Visualizar");
+
         javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
         DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
         DialogMenuRegistrosLayout.setHorizontalGroup(
@@ -717,8 +744,18 @@ public class MenuPrincipal extends javax.swing.JFrame {
                                         .addComponent(txtFieldBusqueda)
                                         .addGap(18, 18, 18)
                                         .addComponent(buttonBuscar))
-                                    .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 539, javax.swing.GroupLayout.PREFERRED_SIZE))))))
-                .addContainerGap(102, Short.MAX_VALUE))
+                                    .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 539, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                        .addGap(39, 39, 39)
+                                        .addComponent(jLabel14))
+                                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(jSeparator7, javax.swing.GroupLayout.PREFERRED_SIZE, 106, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
+                                        .addGap(30, 30, 30)
+                                        .addComponent(buttonVisualizarArbolB)))))))
+                .addContainerGap(31, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(buttonSalirRegistros)
@@ -745,13 +782,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addComponent(buttonPoliticaFit)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
-                .addContainerGap(71, Short.MAX_VALUE)
+                .addContainerGap(76, Short.MAX_VALUE)
                 .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(buttonBuscar, javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(txtFieldBusqueda, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
-                        .addGap(320, 320, 320)
+                        .addGap(5, 5, 5)
+                        .addComponent(jLabel14)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jSeparator7, javax.swing.GroupLayout.PREFERRED_SIZE, 9, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(buttonVisualizarArbolB)
+                        .addGap(251, 251, 251)
                         .addComponent(buttonSalirRegistros))
                     .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -761,12 +804,82 @@ public class MenuPrincipal extends javax.swing.JFrame {
                             .addComponent(buttonAnterior)
                             .addComponent(buttonSiguiente)
                             .addComponent(jLabelNumPagina))))
-                .addGap(15, 15, 15))
+                .addContainerGap())
+        );
+
+        DialogVisualArbolB.setTitle("Visualizacion Arbol B");
+        DialogVisualArbolB.setModal(true);
+
+        jTreeArbolB.addTreeExpansionListener(new javax.swing.event.TreeExpansionListener() {
+            public void treeCollapsed(javax.swing.event.TreeExpansionEvent evt) {
+            }
+            public void treeExpanded(javax.swing.event.TreeExpansionEvent evt) {
+                jTreeArbolBTreeExpanded(evt);
+            }
+        });
+        jScrollPane4.setViewportView(jTreeArbolB);
+
+        jLabel13.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
+        jLabel13.setText("Visualizacion Arbol B");
+
+        jButtonCerrarArbol.setText("Cerrar");
+        jButtonCerrarArbol.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonCerrarArbolActionPerformed(evt);
+            }
+        });
+
+        jtxtFieldInfoArbol.setText("jTextField1");
+
+        javax.swing.GroupLayout DialogVisualArbolBLayout = new javax.swing.GroupLayout(DialogVisualArbolB.getContentPane());
+        DialogVisualArbolB.getContentPane().setLayout(DialogVisualArbolBLayout);
+        DialogVisualArbolBLayout.setHorizontalGroup(
+            DialogVisualArbolBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                .addGroup(DialogVisualArbolBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                        .addGap(170, 170, 170)
+                        .addComponent(jLabel13)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(jButtonCerrarArbol))
+                    .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                        .addGap(136, 136, 136)
+                        .addComponent(jSeparator6, javax.swing.GroupLayout.PREFERRED_SIZE, 282, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogVisualArbolBLayout.createSequentialGroup()
+                .addGap(19, 19, 19)
+                .addComponent(jtxtFieldInfoArbol, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 31, Short.MAX_VALUE)
+                .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 428, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(52, 52, 52))
+        );
+        DialogVisualArbolBLayout.setVerticalGroup(
+            DialogVisualArbolBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogVisualArbolBLayout.createSequentialGroup()
+                .addGroup(DialogVisualArbolBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                        .addContainerGap(27, Short.MAX_VALUE)
+                        .addComponent(jLabel13)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED))
+                    .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jButtonCerrarArbol)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                .addComponent(jSeparator6, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(DialogVisualArbolBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(DialogVisualArbolBLayout.createSequentialGroup()
+                        .addGap(71, 71, 71)
+                        .addComponent(jtxtFieldInfoArbol, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGap(48, 48, 48))
         );
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        jPanelMenuArchivo.setBackground(new java.awt.Color(153, 204, 255));
+        jPanelMenuArchivo.setBackground(new java.awt.Color(56, 95, 135));
         jPanelMenuArchivo.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
 
         buttonAbrirMenuArchivo.setText("Menu Archivo");
@@ -798,7 +911,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
         });
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 36)); // NOI18N
+        jLabel1.setForeground(new java.awt.Color(255, 255, 255));
         jLabel1.setText("Menú Principal");
+
+        jSeparator1.setBackground(new java.awt.Color(0, 0, 0));
 
         buttonMenuIndices.setText("Menu Indices");
         buttonMenuIndices.addActionListener(new java.awt.event.ActionListener() {
@@ -1642,6 +1758,34 @@ public class MenuPrincipal extends javax.swing.JFrame {
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Política cambiada a " + nueva);
     }//GEN-LAST:event_buttonPoliticaFitActionPerformed
 
+    private void jTreeArbolBTreeExpanded(javax.swing.event.TreeExpansionEvent evt) {//GEN-FIRST:event_jTreeArbolBTreeExpanded
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jTreeArbolBTreeExpanded
+
+    private void jButtonCerrarArbolActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCerrarArbolActionPerformed
+        DialogVisualArbolB.dispose();
+    }//GEN-LAST:event_jButtonCerrarArbolActionPerformed
+
+    private void buttonVisualizarArbolBActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarArbolBActionPerformed
+       if (archivo == null) 
+            return;
+    
+        Indice indice = indiceSeleccionado();
+        if (indice == null){ 
+            JOptionPane.showMessageDialog(DialogMenuRegistros, "Seleccione un indice que desea visualizar.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        try {
+            arbolBVista = archivo.getArbol(indice);
+            DialogVisualArbolB.setTitle("Árbol B - " + indice.getCampo().getNombre());
+            refreshVistaArbol();;
+            DialogVisualArbolB.setLocationRelativeTo(this);
+            DialogVisualArbolB.setVisible(true);
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuIndices, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_buttonVisualizarArbolBActionPerformed
+
     private void configurarColumnasTablaRegistros() {
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         String[] columnas = new String[campos.size()];
@@ -1789,10 +1933,46 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return (ContenidoMetadata.PoliticaFit) combo.getSelectedItem();
     }
+    
+    private DefaultMutableTreeNode crearNodoArbol(NodoB nodo, int nivel){
+        DefaultMutableTreeNode treeNode = new DefaultMutableTreeNode(new ItemArbol(nodo, nivel));
+        if(!nodo.isEsHoja())
+            treeNode.add(new DefaultMutableTreeNode("-"));
+        return treeNode;
+    }
+    
+    private void cargarHijos(DefaultMutableTreeNode treeNode){
+        if (!(treeNode.getUserObject() instanceof ItemArbol) || treeNode.getChildCount() == 0)
+            return;
+        ItemArbol item = (ItemArbol) treeNode.getUserObject();
+        DefaultMutableTreeNode primero = (DefaultMutableTreeNode) treeNode.getFirstChild();
+        if (item.getNodo().isEsHoja()|| primero.getUserObject() instanceof ItemArbol) 
+            return;
+        
+        treeNode.removeAllChildren();
+        for (int i = 0; i <= item.getNodo().getCantidadLlaves(); i++) {
+            treeNode.add(crearNodoArbol(item.getNodo().getHijos()[i], item.getNivel() + 1));
+        }
+        ((DefaultTreeModel) jTreeArbolB.getModel()).nodeStructureChanged(treeNode);
+    }
+    
+    private void refreshVistaArbol(){
+        if (arbolBVista == null)
+            return;
+        DefaultMutableTreeNode raiz = crearNodoArbol(arbolBVista.getRaiz(), 0);
+        jTreeArbolB.setModel(new DefaultTreeModel(raiz));
+        jtxtFieldInfoArbol.setText("Orden: " + arbolBVista.getGrado()+ "\nNiveles: " + arbolBVista.altura() +  "\nLlaves: " + arbolBVista.getRaiz().contarLlaves());
+        cargarHijos(raiz);
+        for (int i = 0; i < raiz.getChildCount(); i++) {
+            DefaultMutableTreeNode hijo = (DefaultMutableTreeNode) raiz.getChildAt(i);
+            cargarHijos(hijo);
+            jTreeArbolB.expandPath(new TreePath(hijo.getPath()));
+        }
+    }
 
     public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
+             public void run() {
                 new MenuPrincipal().setVisible(true);
             }
         });
@@ -1804,6 +1984,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JDialog DialogMenuCampos;
     private javax.swing.JDialog DialogMenuIndices;
     private javax.swing.JDialog DialogMenuRegistros;
+    private javax.swing.JDialog DialogVisualArbolB;
     private javax.swing.JTextField EnumTexto;
     private javax.swing.JButton buttonAbrirMenuArchivo;
     private javax.swing.JButton buttonAbrirMenuCampos;
@@ -1838,13 +2019,17 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonSalirPrincipal;
     private javax.swing.JButton buttonSalirRegistros;
     private javax.swing.JButton buttonSiguiente;
+    private javax.swing.JButton buttonVisualizarArbolB;
     private javax.swing.JCheckBox checkBoxLlavePrimCampo;
     private javax.swing.JCheckBox checkBoxObligatorioCampo;
     private javax.swing.JComboBox<String> comboBoxTipoCampo;
+    private javax.swing.JButton jButtonCerrarArbol;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
+    private javax.swing.JLabel jLabel13;
+    private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
@@ -1858,12 +2043,17 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
+    private javax.swing.JScrollPane jScrollPane4;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
     private javax.swing.JSeparator jSeparator4;
     private javax.swing.JSeparator jSeparator5;
+    private javax.swing.JSeparator jSeparator6;
+    private javax.swing.JSeparator jSeparator7;
     private javax.swing.JTable jTableRegistros;
+    private javax.swing.JTree jTreeArbolB;
+    private javax.swing.JTextField jtxtFieldInfoArbol;
     private javax.swing.JTable tablaCampos;
     private javax.swing.JTable tablaIndices;
     private javax.swing.JTextField txtFieldBusqueda;

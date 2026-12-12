@@ -195,4 +195,20 @@ public class ArbolB {
         existente.setOffset(nuevoOffset);
         return true;
     }
+
+    public NodoB getRaiz() {
+        return raiz;
+    }
+    
+    public int altura() {
+        int h = 1;
+        NodoB n = raiz;
+        while (!n.esHoja) {
+            n = n.hijos[0];
+            h++;
+        }
+    return h;
+}
+    
+    
 }//class arbol b
