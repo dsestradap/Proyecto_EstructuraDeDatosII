@@ -2062,7 +2062,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonPoliticaFitActionPerformed
 
     private void jTreeArbolBTreeExpanded(javax.swing.event.TreeExpansionEvent evt) {//GEN-FIRST:event_jTreeArbolBTreeExpanded
-        // TODO add your handling code here:
+        cargarHijos((DefaultMutableTreeNode) evt.getPath().getLastPathComponent());
     }//GEN-LAST:event_jTreeArbolBTreeExpanded
 
     private void jButtonCerrarArbolActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCerrarArbolActionPerformed
