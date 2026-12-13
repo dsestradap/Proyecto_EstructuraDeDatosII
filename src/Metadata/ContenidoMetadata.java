@@ -18,6 +18,7 @@ public class ContenidoMetadata {
     ArrayList<Campo> campos = new ArrayList<>();
     Campo llavePrimaria;
     ArrayList<Indice> indices = new ArrayList<>();
+    ArrayList<LlaveForanea> llavesForaneas = new ArrayList<>();
     public static final int ORDEN_DEFECTO = 6;
 
     //llaves foraneas
@@ -206,9 +207,10 @@ public class ContenidoMetadata {
         if (campo == llavePrimaria && (tipoNuevo == Campo.Tipo.BOOLEANO || tipoNuevo == Campo.Tipo.ENUM)) {
             return "Error. Este campo es la llave primaria, y la llave primaria no puede ser " + tipoNuevo.name().toLowerCase();
         }
-        //llave foranea
-        // validar defecto
-        //registros activos
+        
+        if (getLlaveForaneaPorCampo(campo) != null) {
+          return "Error. No se puede cambiar el tipo de un campo que es llave foránea.";
+      }
 
         campo.setTipo(tipoNuevo);
         campo.setLongitudMaxima(longitudNueva);
@@ -226,12 +228,16 @@ public class ContenidoMetadata {
         if (campoBorrar == llavePrimaria) {
             return "Error. No se puede borrar la llave primaria.";
         }
-        //llave foranea
         //validacion fk
         Indice indice = getIndicePorCampo(campoBorrar);
         if (indice != null) {
             indices.remove(indice);
             indicesPorBorrar.add(indice.getNombreArchivo());
+        }
+
+        LlaveForanea fk = getLlaveForaneaPorCampo(campoBorrar);
+        if (fk != null) {
+            llavesForaneas.remove(fk);
         }
 
         campos.remove(campoBorrar);
@@ -270,6 +276,13 @@ public class ContenidoMetadata {
         t += 2; // cantidad indices
         for (Indice ix : indices) {
             t += tamanioUTF(ix.getCampo().getNombre()) + 2 + tamanioUTF(ix.getNombreArchivo());
+        }
+
+        t += 2; // cantidad llaves foraneas
+        for (LlaveForanea fk : llavesForaneas) {
+            t += tamanioUTF(fk.getCampoLocal().getNombre())
+                    + tamanioUTF(fk.getArchivoReferenciado())
+                    + tamanioUTF(fk.getCampoReferenciado());
         }
         return t;
     }
@@ -319,6 +332,13 @@ public class ContenidoMetadata {
                 raf.writeShort(indice.getOrdenArbol());
                 raf.writeUTF(indice.getNombreArchivo());
             }
+            raf.writeShort(llavesForaneas.size());
+            for (LlaveForanea fk : llavesForaneas) {
+                raf.writeUTF(fk.getCampoLocal().getNombre());
+                raf.writeUTF(fk.getArchivoReferenciado());
+                raf.writeUTF(fk.getCampoReferenciado());
+            }
+
             long fin = raf.getFilePointer();
             byte[] ceros = new byte[(int) (TAM_ENCABEZADO - fin)];
             raf.write(ceros);
@@ -418,6 +438,21 @@ public class ContenidoMetadata {
             if (raf.getFilePointer() != PREFIJO + largo) {
                 throw new ArchivoException("Metadata dañada (longitud no coincide).");
             }
+            
+            if (raf.getFilePointer() < PREFIJO + largo) {
+             int nfk = raf.readUnsignedShort();
+             for (int i = 0; i < nfk; i++) {
+                 String nombreLocal = raf.readUTF();
+                 String archivoRef = raf.readUTF();
+                 String campoRef = raf.readUTF();
+                 Campo campoLocal = m.buscarCampo(nombreLocal);
+                 if (campoLocal == null) {
+                     throw new ArchivoException("Metadata dañada, llave foránea sobre campo inexistente.");
+                 }
+                 m.llavesForaneas.add(new LlaveForanea(campoLocal, archivoRef, campoRef));
+             }
+         }
+            
         } catch (java.io.EOFException e) {
             throw new ArchivoException("Metadata dañada o incompleta.");
         } catch (java.io.UTFDataFormatException e) {
@@ -497,6 +532,21 @@ public class ContenidoMetadata {
             }
         }
 
+        for (int i = 0; i < llavesForaneas.size(); i++) {
+            LlaveForanea fk = llavesForaneas.get(i);
+            if (fk.getCampoLocal() == null || !campos.contains(fk.getCampoLocal())) {
+                return "Llave foránea sobre un campo inexistente.";
+            }
+            if (fk.getArchivoReferenciado() == null || fk.getArchivoReferenciado().isBlank()
+                    || fk.getCampoReferenciado() == null || fk.getCampoReferenciado().isBlank()) {
+                return "Definición incompleta en la llave foránea de " + fk.getCampoLocal().getNombre() + ".";
+            }
+            for (int j = 0; j < i; j++) {
+                if (llavesForaneas.get(j).getCampoLocal() == fk.getCampoLocal()) {
+                    return "Hay dos llaves foráneas sobre " + fk.getCampoLocal().getNombre() + ".";
+                }
+            }
+        }
         Indice indiceLlavePrimaria = getIndicePorCampo(llavePrimaria);
         if (indiceLlavePrimaria == null) {
             return "La llave primaria no tiene indice.";
@@ -628,6 +678,7 @@ public class ContenidoMetadata {
         }
         crearIndice(llavePrimaria, ORDEN_DEFECTO);
     }
+    
 
     public ArrayList<Indice> getIndices() {
         return indices;
@@ -685,6 +736,23 @@ public class ContenidoMetadata {
 
     public void setRegistrosEliminados(long registrosEliminados) {
         this.registrosEliminados = registrosEliminados;
+    }
+    
+    public long getRegistrosEliminados() {
+        return registrosEliminados;
+    }
+    
+    public ArrayList<LlaveForanea> getLlavesForaneas() {
+        return llavesForaneas;
+    }
+
+    public LlaveForanea getLlaveForaneaPorCampo(Campo campo) {
+        for (LlaveForanea fk : llavesForaneas) {
+            if (fk.getCampoLocal() == campo) {
+                return fk;
+            }
+        }
+        return null;
     }
     
 }//contenido metadata class

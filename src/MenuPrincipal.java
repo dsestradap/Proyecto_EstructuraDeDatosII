@@ -74,6 +74,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonSalir = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         tablaCampos = new javax.swing.JTable();
+        buttonLlaveForanea = new javax.swing.JButton();
         DialogMenuArchivo = new javax.swing.JDialog();
         buttonCrearArchivo1 = new javax.swing.JButton();
         buttonListarArchivo1 = new javax.swing.JButton();
@@ -130,6 +131,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jLabel14 = new javax.swing.JLabel();
         jSeparator7 = new javax.swing.JSeparator();
         buttonVisualizarAvailList = new javax.swing.JButton();
+        buttonVisualizarMapaArchivos = new javax.swing.JButton();
         DialogVisualArbolB = new javax.swing.JDialog();
         jScrollPane4 = new javax.swing.JScrollPane();
         jTreeArbolB = new javax.swing.JTree();
@@ -246,6 +248,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
             tablaCampos.getColumnModel().getColumn(5).setResizable(false);
         }
 
+        buttonLlaveForanea.setText("Declarar LLave Foránea");
+        buttonLlaveForanea.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonLlaveForaneaActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout DialogMenuCamposLayout = new javax.swing.GroupLayout(DialogMenuCampos.getContentPane());
         DialogMenuCampos.getContentPane().setLayout(DialogMenuCamposLayout);
         DialogMenuCamposLayout.setHorizontalGroup(
@@ -259,11 +268,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
                             .addComponent(buttonBorrarCampo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonCambiarTipo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(buttonRenombrarCampo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(buttonAgregarCampo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                    .addGroup(DialogMenuCamposLayout.createSequentialGroup()
-                        .addGap(69, 69, 69)
-                        .addComponent(buttonSalir)))
-                .addGap(18, 18, 18)
+                            .addComponent(buttonAgregarCampo1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(buttonLlaveForanea, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGap(18, 18, 18))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuCamposLayout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(buttonSalir)
+                        .addGap(67, 67, 67)))
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 795, Short.MAX_VALUE)
                 .addContainerGap())
             .addGroup(DialogMenuCamposLayout.createSequentialGroup()
@@ -283,7 +294,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jSeparator3, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                .addGroup(DialogMenuCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(DialogMenuCamposLayout.createSequentialGroup()
                         .addComponent(buttonAgregarCampo1)
                         .addGap(18, 18, 18)
@@ -295,9 +306,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGap(19, 19, 19)
                         .addComponent(buttonBorrarCampo1)
                         .addGap(18, 18, 18)
+                        .addComponent(buttonLlaveForanea)
+                        .addGap(21, 21, 21)
                         .addComponent(buttonSalir))
                     .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 253, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(46, Short.MAX_VALUE))
+                .addContainerGap(26, Short.MAX_VALUE))
         );
 
         buttonCrearArchivo1.setText("Crear");
@@ -746,6 +759,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
+        buttonVisualizarMapaArchivos.setText("Archivo");
+        buttonVisualizarMapaArchivos.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonVisualizarMapaArchivosActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
         DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
         DialogMenuRegistrosLayout.setHorizontalGroup(
@@ -790,7 +810,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
                                         .addGap(30, 30, 30)
                                         .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                             .addComponent(buttonVisualizarArbolB)
-                                            .addComponent(buttonVisualizarAvailList))))))))
+                                            .addComponent(buttonVisualizarAvailList)
+                                            .addComponent(buttonVisualizarMapaArchivos))))))))
                 .addContainerGap(31, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -832,7 +853,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addComponent(buttonVisualizarArbolB)
                         .addGap(18, 18, 18)
                         .addComponent(buttonVisualizarAvailList)
-                        .addGap(210, 210, 210)
+                        .addGap(18, 18, 18)
+                        .addComponent(buttonVisualizarMapaArchivos)
+                        .addGap(169, 169, 169)
                         .addComponent(buttonSalirRegistros))
                     .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -1938,17 +1961,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 return;
             }
             String[] valores = archivo.leerRegistro(offset);
-            ArrayList<Campo> campos = archivo.getMetadata().getCampos();
-            StringBuilder detalle = new StringBuilder("¿Desea eliminar este registro?\n\n");
-            for (int i = 0; i < campos.size(); i++) {
-                detalle.append(campos.get(i).getNombre()).append(": ").append(valores[i]).append("\n");
-            }
+            Metadata.Campo campo = archivo.getMetadata().getLlavePrimaria();
+            int ipk = archivo.getMetadata().getCampos().indexOf(campo);
+            String valorPk = (ipk >= 0) ? valores[ipk] : "";
+            int opcion = JOptionPane.showConfirmDialog(DialogMenuRegistros,
+                "¿Seguro que quiere borrar el registro (" + valorPk + ")?",
+                "Confirmar eliminación",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
 
-            int resp = JOptionPane.showConfirmDialog(DialogMenuRegistros, detalle.toString(),
-                    "Confirmar Borrado", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (resp != JOptionPane.YES_OPTION) {
-                return;
-            }
+        if (opcion != JOptionPane.YES_OPTION) {
+            return;
+        }
 
             archivo.borrarRegistro(offset);
             JOptionPane.showMessageDialog(DialogMenuRegistros, "Registro eliminado correctamente.");
@@ -2112,34 +2137,26 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
 
-        // Si el segundo archivo no tiene índice sobre el campo común, ofrece crearlo
-        if (archivoCruceTemporal.getMetadata().getIndicePorCampo(ajeno) == null) {
-            int resp = JOptionPane.showConfirmDialog(DialogCruzarArchivos,
-                    "El archivo \"" + archivoCruceTemporal.getMetadata().getNombreArchivo()
-                    + "\" no tiene índice sobre \"" + ajeno.getNombre()
-                    + "\".\n¿Desea crearlo ahora para ejecutar el cruce?",
-                    "Índice requerido", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (resp != JOptionPane.YES_OPTION) {
-                return;
-            }
-            String strOrden = JOptionPane.showInputDialog(DialogCruzarArchivos,
-                    "Orden del árbol B:", String.valueOf(ContenidoMetadata.ORDEN_DEFECTO));
-            if (strOrden == null) {
-                return;
-            }
-            try {
-                int orden = Integer.parseInt(strOrden.trim());
-                archivoCruceTemporal.crearIndice(ajeno, orden);
-                archivoCruceTemporal.guardar();
-            } catch (NumberFormatException e) {
-                JOptionPane.showMessageDialog(DialogCruzarArchivos, "El orden debe ser un número entero.", "Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            } catch (ArchivoException ex) {
-                JOptionPane.showMessageDialog(DialogCruzarArchivos, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+        String nombreNuevo = JOptionPane.showInputDialog(
+                DialogCruzarArchivos,
+                "Ingrese el nombre del nuevo archivo para el cruce:",
+                "Guardar archivo de cruce",
+                JOptionPane.QUESTION_MESSAGE
+        );
+        if (nombreNuevo == null) {
+            return; // El usuario cancelo
         }
-
+        nombreNuevo = nombreNuevo.trim();
+        String errNombre = Archivo.validarNombreBase(nombreNuevo);
+        if (!errNombre.isEmpty()) {
+            JOptionPane.showMessageDialog(DialogCruzarArchivos, errNombre, "Nombre inválido", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (java.nio.file.Files.exists(archivo.getCarpeta().resolve(nombreNuevo + ".dat"))) {
+            JOptionPane.showMessageDialog(DialogCruzarArchivos, "Ya existe un archivo con ese nombre en esa carpeta.", "Nombre duplicado", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
         modoBusqueda = false;
         ultimaBusqueda = null;
         modoCruce = true;
@@ -2157,6 +2174,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
         cargarPaginaActual();
 
         try {
+            Archivo generado = archivo.generarArchivoCruce(
+                    archivoCruce, campoPropioCruce,campoAjenoCruce,
+                    incluirSinCoincidenciaCruce,archivo.getCarpeta().toFile(),
+                    nombreNuevo);
+            
             long t0 = System.nanoTime();
             Pagina primera = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
                     incluirSinCoincidenciaCruce, ContenidoMetadata.INICIO_DATOS, TAM_PAGINA);
@@ -2235,6 +2257,75 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private void comboBoxModoCruzarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxModoCruzarActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_comboBoxModoCruzarActionPerformed
+
+    private void buttonVisualizarMapaArchivosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarMapaArchivosActionPerformed
+        if (archivo == null) {
+            JOptionPane.showMessageDialog(this, "Abra o cree un archivo primero.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            JOptionPane.showMessageDialog(
+                    this,
+                    archivo.obtenerEstadisticasArchivo(),
+                    "Estadísticas del Archivo",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_buttonVisualizarMapaArchivosActionPerformed
+
+    private void buttonLlaveForaneaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonLlaveForaneaActionPerformed
+        if (archivo == null) {
+            return;
+        }
+        java.util.ArrayList<Metadata.Campo> campos = archivo.getMetadata().getCampos();
+        if (campos.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Agregue campos primero.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // 1. Elegir campo local
+        String[] nombresCampos = new String[campos.size()];
+        for (int i = 0; i < campos.size(); i++) {
+            nombresCampos[i] = campos.get(i).getNombre();
+        }
+        String elegido = (String) JOptionPane.showInputDialog(
+                this,
+                "Seleccione el campo que será llave foránea:",
+                "Declarar Llave Foránea",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                nombresCampos,
+                nombresCampos[0]
+        );
+        if (elegido == null) {
+            return;
+        }
+        Metadata.Campo campoLocal = archivo.getMetadata().buscarCampo(elegido);
+
+        // 2. Elegir archivo .dat referenciado
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(archivo.getCarpeta().toFile());
+        fc.setDialogTitle("Seleccione el archivo .dat referenciado (Padre)");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos de datos (*.dat)", "dat"));
+        if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        try {
+            archivo.declararLlaveForanea(campoLocal, fc.getSelectedFile());
+            Metadata.LlaveForanea fk = archivo.getMetadata().getLlaveForaneaPorCampo(campoLocal);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Llave foránea declarada correctamente:\n"
+                    + archivo.getMetadata().getNombreArchivo() + "." + fk.toString(),
+                    "Integridad Referencial",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (Metadata.ArchivoException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_buttonLlaveForaneaActionPerformed
 
     private void actualizarEtiquetasCamposCruce() {
         if (archivo != null && comboBoxCampoBase.getSelectedItem() != null) {
@@ -2501,6 +2592,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonIntroducir;
     private javax.swing.JButton buttonListar;
     private javax.swing.JButton buttonListarArchivo1;
+    private javax.swing.JButton buttonLlaveForanea;
     private javax.swing.JButton buttonMenuIndices;
     private javax.swing.JButton buttonModificar;
     private javax.swing.JButton buttonPoliticaFit;
@@ -2514,6 +2606,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonSiguiente;
     private javax.swing.JButton buttonVisualizarArbolB;
     private javax.swing.JButton buttonVisualizarAvailList;
+    private javax.swing.JButton buttonVisualizarMapaArchivos;
     private javax.swing.JCheckBox checkBoxLlavePrimCampo;
     private javax.swing.JCheckBox checkBoxObligatorioCampo;
     private javax.swing.JComboBox<String> comboBoxCampoAjeno;
