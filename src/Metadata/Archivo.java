@@ -194,6 +194,7 @@ public class Archivo {
         }
         marcarCambios();
         persistirEncabezado();
+        persistirIndices();
     }
 
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
