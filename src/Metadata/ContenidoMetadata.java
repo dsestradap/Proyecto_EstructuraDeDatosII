@@ -519,7 +519,7 @@ public class ContenidoMetadata {
         return "";
     }
 
-    private String nombreArchivoIndice(String campo) {
+    String nombreArchivoIndice(String campo) {
         String seguro = campo.replaceAll("[^A-Za-z0-9_]", "_");
         String base = nombreArchivo + "_" + seguro;
         String nombre = base + ".idx";

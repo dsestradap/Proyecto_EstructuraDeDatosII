@@ -35,20 +35,27 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private int paginaActual = 0;
     private long siguienteCursor = -1L;
     private boolean modoBusqueda = false;
+    private boolean modoCruce = false;
+    private Archivo archivoCruce = null;
+    private Archivo archivoCruceTemporal = null;
+    private Campo campoPropioCruce = null;
+    private Campo campoAjenoCruce = null;
+    private boolean incluirSinCoincidenciaCruce = false;
     private Busqueda ultimaBusqueda = null;
+    private int totalFilasCruce = 0;
 
     public MenuPrincipal() {
         initComponents();
 
-        
         tablaCampos.getTableHeader().setReorderingAllowed(false);
         tablaIndices.getTableHeader().setReorderingAllowed(false);
         jTableRegistros.getTableHeader().setReorderingAllowed(false);
-        
+
         DialogMenuArchivo.setModal(true);
         DialogMenuCampos.setModal(true);
         DialogAgregarCampos.setModal(true);
         DialogMenuIndices.setModal(true);
+        DialogCruzarArchivos.setModal(true);
         comboBoxTipoCampo.removeItem(" ");
     }
 
@@ -122,6 +129,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonVisualizarArbolB = new javax.swing.JButton();
         jLabel14 = new javax.swing.JLabel();
         jSeparator7 = new javax.swing.JSeparator();
+        buttonVisualizarAvailList = new javax.swing.JButton();
         DialogVisualArbolB = new javax.swing.JDialog();
         jScrollPane4 = new javax.swing.JScrollPane();
         jTreeArbolB = new javax.swing.JTree();
@@ -129,6 +137,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jSeparator6 = new javax.swing.JSeparator();
         jButtonCerrarArbol = new javax.swing.JButton();
         jtxtFieldInfoArbol = new javax.swing.JTextField();
+        DialogCruzarArchivos = new javax.swing.JDialog();
+        jLabel15 = new javax.swing.JLabel();
+        jSeparator8 = new javax.swing.JSeparator();
+        jLabel16 = new javax.swing.JLabel();
+        comboBoxCampoBase = new javax.swing.JComboBox<>();
+        jLabel_ArchivoBase = new javax.swing.JLabel();
+        jLabel_CampoArchivoBase = new javax.swing.JLabel();
+        jLabel19 = new javax.swing.JLabel();
+        buttonAceptarCruzarArchivo = new javax.swing.JButton();
+        buttonCancelarCruzarArchivo = new javax.swing.JButton();
+        jLabel17 = new javax.swing.JLabel();
+        comboBoxCampoAjeno = new javax.swing.JComboBox<>();
+        jLabel_ArchivoCruzar = new javax.swing.JLabel();
+        jLabel_CampoAjeno = new javax.swing.JLabel();
+        jLabel20 = new javax.swing.JLabel();
+        jLabel21 = new javax.swing.JLabel();
+        comboBoxModoCruzar = new javax.swing.JComboBox<>();
         jPanelMenuArchivo = new javax.swing.JPanel();
         buttonAbrirMenuArchivo = new javax.swing.JButton();
         buttonAbrirMenuCampos = new javax.swing.JButton();
@@ -424,11 +449,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
                                 .addComponent(jLabel5)
                                 .addGap(64, 64, 64)
                                 .addGroup(DialogAgregarCamposLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(jLabel4)
+                                    .addComponent(txtFieldNombreCampo, javax.swing.GroupLayout.PREFERRED_SIZE, 234, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
                                         .addGap(24, 24, 24)
                                         .addComponent(jSeparator2, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addComponent(txtFieldNombreCampo, javax.swing.GroupLayout.PREFERRED_SIZE, 234, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addComponent(jLabel4))
                                 .addGap(0, 0, Short.MAX_VALUE)))
                         .addContainerGap(43, Short.MAX_VALUE))
                     .addGroup(DialogAgregarCamposLayout.createSequentialGroup()
@@ -712,6 +737,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jLabel14.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel14.setText("Visualizar");
 
+        buttonVisualizarAvailList.setText("Avail List");
+        buttonVisualizarAvailList.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonVisualizarAvailListActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
         DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
         DialogMenuRegistrosLayout.setHorizontalGroup(
@@ -754,7 +786,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
                                         .addComponent(jSeparator7, javax.swing.GroupLayout.PREFERRED_SIZE, 106, javax.swing.GroupLayout.PREFERRED_SIZE))
                                     .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
                                         .addGap(30, 30, 30)
-                                        .addComponent(buttonVisualizarArbolB)))))))
+                                        .addGroup(DialogMenuRegistrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addComponent(buttonVisualizarArbolB)
+                                            .addComponent(buttonVisualizarAvailList))))))))
                 .addContainerGap(31, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, DialogMenuRegistrosLayout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -794,7 +828,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addComponent(jSeparator7, javax.swing.GroupLayout.PREFERRED_SIZE, 9, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(buttonVisualizarArbolB)
-                        .addGap(251, 251, 251)
+                        .addGap(18, 18, 18)
+                        .addComponent(buttonVisualizarAvailList)
+                        .addGap(210, 210, 210)
                         .addComponent(buttonSalirRegistros))
                     .addGroup(DialogMenuRegistrosLayout.createSequentialGroup()
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -875,6 +911,144 @@ public class MenuPrincipal extends javax.swing.JFrame {
                         .addGap(71, 71, 71)
                         .addComponent(jtxtFieldInfoArbol, javax.swing.GroupLayout.PREFERRED_SIZE, 149, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addGap(48, 48, 48))
+        );
+
+        DialogCruzarArchivos.setTitle("Menú Agregar Campo");
+
+        jLabel15.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        jLabel15.setText("Cruzar Archivo");
+
+        jLabel16.setText("Archivo base: ");
+
+        comboBoxCampoBase.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Entero", "Decimal", "Texto", "Fecha", "Booleano", "Enum", "" }));
+        comboBoxCampoBase.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                comboBoxCampoBaseActionPerformed(evt);
+            }
+        });
+
+        jLabel_ArchivoBase.setText("Texto");
+
+        jLabel_CampoArchivoBase.setText("Texto");
+
+        jLabel19.setText("Campo:");
+
+        buttonAceptarCruzarArchivo.setText("Cruzar");
+        buttonAceptarCruzarArchivo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonAceptarCruzarArchivoActionPerformed(evt);
+            }
+        });
+
+        buttonCancelarCruzarArchivo.setText("Cancelar");
+        buttonCancelarCruzarArchivo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonCancelarCruzarArchivoActionPerformed(evt);
+            }
+        });
+
+        jLabel17.setText("Archivo a cruzar: ");
+
+        comboBoxCampoAjeno.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Entero", "Decimal", "Texto", "Fecha", "Booleano", "Enum", "" }));
+        comboBoxCampoAjeno.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                comboBoxCampoAjenoActionPerformed(evt);
+            }
+        });
+
+        jLabel_ArchivoCruzar.setText("Texto");
+
+        jLabel_CampoAjeno.setText("Texto");
+
+        jLabel20.setText("Campo:");
+
+        jLabel21.setText("Modo:");
+
+        comboBoxModoCruzar.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Solo Registros Relacionados", "Todos los de Archivo Base" }));
+        comboBoxModoCruzar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                comboBoxModoCruzarActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout DialogCruzarArchivosLayout = new javax.swing.GroupLayout(DialogCruzarArchivos.getContentPane());
+        DialogCruzarArchivos.getContentPane().setLayout(DialogCruzarArchivosLayout);
+        DialogCruzarArchivosLayout.setHorizontalGroup(
+            DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                .addGap(32, 32, 32)
+                .addComponent(buttonAceptarCruzarArchivo)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(buttonCancelarCruzarArchivo)
+                .addGap(58, 58, 58))
+            .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                        .addGap(140, 140, 140)
+                        .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel15)
+                            .addComponent(jSeparator8, javax.swing.GroupLayout.PREFERRED_SIZE, 121, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                        .addGap(47, 47, 47)
+                        .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(comboBoxCampoBase, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jLabel16)
+                                    .addComponent(jLabel19))
+                                .addGap(48, 48, 48)
+                                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jLabel_CampoArchivoBase)
+                                    .addComponent(jLabel_ArchivoBase)))
+                            .addComponent(comboBoxCampoAjeno, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jLabel17)
+                                    .addComponent(jLabel20))
+                                .addGap(48, 48, 48)
+                                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jLabel_CampoAjeno)
+                                    .addComponent(jLabel_ArchivoCruzar)))
+                            .addComponent(jLabel21)
+                            .addComponent(comboBoxModoCruzar, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(75, Short.MAX_VALUE))
+        );
+        DialogCruzarArchivosLayout.setVerticalGroup(
+            DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(DialogCruzarArchivosLayout.createSequentialGroup()
+                .addGap(22, 22, 22)
+                .addComponent(jLabel15)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jSeparator8, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(10, 10, 10)
+                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel16)
+                    .addComponent(jLabel_ArchivoBase))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel19)
+                    .addComponent(jLabel_CampoArchivoBase, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addComponent(comboBoxCampoBase, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel17)
+                    .addComponent(jLabel_ArchivoCruzar))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel20)
+                    .addComponent(jLabel_CampoAjeno, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addComponent(comboBoxCampoAjeno, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(jLabel21)
+                .addGap(18, 18, 18)
+                .addComponent(comboBoxModoCruzar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 37, Short.MAX_VALUE)
+                .addGroup(DialogCruzarArchivosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(buttonCancelarCruzarArchivo)
+                    .addComponent(buttonAceptarCruzarArchivo))
+                .addGap(23, 23, 23))
         );
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -1266,14 +1440,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     }//GEN-LAST:event_buttonRecudirLong1ActionPerformed
 
-    private void txtFieldLonMaxCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFieldLonMaxCampoActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtFieldLonMaxCampoActionPerformed
-
-    private void EnumTextoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EnumTextoActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_EnumTextoActionPerformed
-
     private void buttonCambiarOrIndiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCambiarOrIndiceActionPerformed
         Indice indice = indiceSeleccionado();
         if (indice == null) {
@@ -1459,6 +1625,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private void iniciarListadoPaginado() {
         modoBusqueda = false;
         ultimaBusqueda = null;
+        if (modoCruce) {
+            modoCruce = false;
+            archivoCruce = null;
+            configurarColumnasTablaRegistros();
+        }
         cursoresPagina.clear();
         cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS);
         paginaActual = 0;
@@ -1474,7 +1645,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
 
         try {
-            if (modoBusqueda && ultimaBusqueda != null) {
+            if (modoCruce && archivoCruce != null) {
+                long cursor = cursoresPagina.get(paginaActual);
+                Pagina p = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
+                        incluirSinCoincidenciaCruce, cursor, TAM_PAGINA);
+                mostrarPaginaCruceEnTabla(p);
+            } else if (modoBusqueda && ultimaBusqueda != null) {
                 int total = ultimaBusqueda.offsets.size();
                 int inicio = paginaActual * TAM_PAGINA;
                 int fin = Math.min(inicio + TAM_PAGINA, total);
@@ -1502,8 +1678,88 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }
 
+    private void mostrarPaginaCruceEnTabla(Pagina p) {
+        DefaultTableModel model = (DefaultTableModel) jTableRegistros.getModel();
+        model.setRowCount(0);
+
+        int colsBase = archivo.getMetadata().getCampos().size();
+        for (String[] fila : p.filas) {
+            if (incluirSinCoincidenciaCruce) {
+                boolean sinMatch = true;
+                for (int i = colsBase; i < fila.length; i++) {
+                    if (fila[i] != null && !fila[i].isEmpty()) {
+                        sinMatch = false;
+                        break;
+                    }
+                }
+                if (sinMatch) {
+                    for (int i = colsBase; i < fila.length; i++) {
+                        fila[i] = "---";
+                    }
+                }
+            }
+            model.addRow(fila);
+        }
+
+        siguienteCursor = p.siguiente;
+        int totalPags = Math.max(1, (int) Math.ceil((double) totalFilasCruce / TAM_PAGINA));
+        jLabelNumPagina.setText("Pagina: " + (paginaActual + 1) + "/" + totalPags);
+        buttonAnterior.setEnabled(paginaActual > 0);
+        buttonSiguiente.setEnabled(siguienteCursor >= 0);
+    }
+
     private void buttonCruzarArchivosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCruzarArchivosActionPerformed
-        // TODO add your handling code here:
+        if (archivo == null) {
+            return;
+        }
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(archivo.getCarpeta().toFile());
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos Mini DBMS (*.dat)", "dat"));
+        if (fc.showOpenDialog(DialogMenuRegistros) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        Archivo otro;
+        try {
+            otro = Archivo.abrir(fc.getSelectedFile());
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        if (otro.getMetadata().getCampos().isEmpty()) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, "El archivo seleccionado no tiene campos.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        archivoCruceTemporal = otro;
+        jLabel_ArchivoBase.setText(archivo.getMetadata().getNombreArchivo());
+        jLabel_ArchivoCruzar.setText(otro.getMetadata().getNombreArchivo());
+
+        comboBoxCampoBase.removeAllItems();
+        for (Campo c : archivo.getMetadata().getCampos()) {
+            comboBoxCampoBase.addItem(c.getNombre());
+        }
+
+        comboBoxCampoAjeno.removeAllItems();
+        for (Campo c : otro.getMetadata().getCampos()) {
+            comboBoxCampoAjeno.addItem(c.getNombre());
+        }
+
+        // Preselecciona automáticamente si ambos archivos comparten un campo con el mismo nombre
+        for (Campo cp : archivo.getMetadata().getCampos()) {
+            Campo match = otro.getMetadata().buscarCampo(cp.getNombre());
+            if (match != null) {
+                comboBoxCampoBase.setSelectedItem(cp.getNombre());
+                comboBoxCampoAjeno.setSelectedItem(match.getNombre());
+                break;
+            }
+        }
+
+        comboBoxModoCruzar.setSelectedIndex(0);
+        actualizarEtiquetasCamposCruce();
+        DialogCruzarArchivos.pack();
+        DialogCruzarArchivos.setLocationRelativeTo(DialogMenuRegistros);
+        DialogCruzarArchivos.setVisible(true);
     }//GEN-LAST:event_buttonCruzarArchivosActionPerformed
 
     private void buttonSalirRegistrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirRegistrosActionPerformed
@@ -1530,7 +1786,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
         iniciarListadoPaginado();
 
         DialogMenuRegistros.pack();
-        DialogMenuRegistros.setVisible(true);
         DialogMenuRegistros.setLocationRelativeTo(this);
         DialogMenuRegistros.setTitle("Menú Registros: " + archivo.getMetadata().getNombreArchivo());
         DialogMenuRegistros.setVisible(true);;
@@ -1603,6 +1858,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
                     ? archivo.buscarPorRango(campo, txtDesde.getText(), txtHasta.getText())
                     : archivo.buscarPorCampo(campo, txtDesde.getText());
 
+            if (modoCruce) {
+                modoCruce = false;
+                archivoCruce = null;
+                configurarColumnasTablaRegistros();
+            }
+
             modoBusqueda = true;
             ultimaBusqueda = b;
             paginaActual = 0;
@@ -1622,7 +1883,36 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonBuscarActionPerformed
 
     private void buttonModificarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonModificarActionPerformed
-        // TODO add your handling code here:
+        if (archivo == null) {
+            return;
+        }
+        try {
+            int offset = pedirOffsetPorLlavePrimaria("Modificar Registro");
+            if (offset < 0) {
+                return;
+            }
+            String[] valores = archivo.leerRegistro(offset);
+            while (true) {
+                valores = pedirValores("Modificar Registro - " + archivo.getMetadata().getNombreArchivo(), valores);
+                if (valores == null) {
+                    return;
+                }
+                try {
+                    archivo.modificarRegistro(offset, valores);
+                    JOptionPane.showMessageDialog(DialogMenuRegistros, "Registro modificado correctamente.");
+                    if (modoBusqueda) {
+                        iniciarListadoPaginado();
+                    } else {
+                        cargarPaginaActual();
+                    }
+                    return;
+                } catch (ArchivoException ex) {
+                    JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_buttonModificarActionPerformed
 
     private void buttonBorrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBorrarActionPerformed
@@ -1767,11 +2057,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonCerrarArbolActionPerformed
 
     private void buttonVisualizarArbolBActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarArbolBActionPerformed
-       if (archivo == null) 
+        if (archivo == null) {
             return;
-    
+        }
+
         Indice indice = indiceSeleccionado();
-        if (indice == null){ 
+        if (indice == null) {
             JOptionPane.showMessageDialog(DialogMenuRegistros, "Seleccione un indice que desea visualizar.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
@@ -1786,6 +2077,169 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_buttonVisualizarArbolBActionPerformed
 
+    private void buttonVisualizarAvailListActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarAvailListActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_buttonVisualizarAvailListActionPerformed
+
+    private void comboBoxCampoBaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxCampoBaseActionPerformed
+        actualizarEtiquetasCamposCruce();
+    }//GEN-LAST:event_comboBoxCampoBaseActionPerformed
+
+    private void buttonAceptarCruzarArchivoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAceptarCruzarArchivoActionPerformed
+        if (archivo == null || archivoCruceTemporal == null
+                || comboBoxCampoBase.getSelectedItem() == null
+                || comboBoxCampoAjeno.getSelectedItem() == null) {
+            return;
+        }
+
+        Campo propio = archivo.getMetadata().buscarCampo(comboBoxCampoBase.getSelectedItem().toString());
+        Campo ajeno = archivoCruceTemporal.getMetadata().buscarCampo(comboBoxCampoAjeno.getSelectedItem().toString());
+
+        String err = archivo.validarCruce(archivoCruceTemporal, propio, ajeno);
+        if (!err.isEmpty()) {
+            JOptionPane.showMessageDialog(DialogCruzarArchivos, err, "Campos incompatibles", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        // Si el segundo archivo no tiene índice sobre el campo común, ofrece crearlo
+        if (archivoCruceTemporal.getMetadata().getIndicePorCampo(ajeno) == null) {
+            int resp = JOptionPane.showConfirmDialog(DialogCruzarArchivos,
+                    "El archivo \"" + archivoCruceTemporal.getMetadata().getNombreArchivo()
+                    + "\" no tiene índice sobre \"" + ajeno.getNombre()
+                    + "\".\n¿Desea crearlo ahora para ejecutar el cruce?",
+                    "Índice requerido", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+            if (resp != JOptionPane.YES_OPTION) {
+                return;
+            }
+            String strOrden = JOptionPane.showInputDialog(DialogCruzarArchivos,
+                    "Orden del árbol B:", String.valueOf(ContenidoMetadata.ORDEN_DEFECTO));
+            if (strOrden == null) {
+                return;
+            }
+            try {
+                int orden = Integer.parseInt(strOrden.trim());
+                archivoCruceTemporal.crearIndice(ajeno, orden);
+                archivoCruceTemporal.guardar();
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(DialogCruzarArchivos, "El orden debe ser un número entero.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            } catch (ArchivoException ex) {
+                JOptionPane.showMessageDialog(DialogCruzarArchivos, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        }
+
+        modoBusqueda = false;
+        ultimaBusqueda = null;
+        modoCruce = true;
+        archivoCruce = archivoCruceTemporal;
+        campoPropioCruce = propio;
+        campoAjenoCruce = ajeno;
+        incluirSinCoincidenciaCruce = (comboBoxModoCruzar.getSelectedIndex() == 1);
+
+        DialogCruzarArchivos.dispose();
+        configurarColumnasTablaCruce(archivoCruce);
+        cursoresPagina.clear();
+        cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS);
+        paginaActual = 0;
+        siguienteCursor = -1L;
+        cargarPaginaActual();
+
+        try {
+            long t0 = System.nanoTime();
+            Pagina primera = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
+                    incluirSinCoincidenciaCruce, ContenidoMetadata.INICIO_DATOS, TAM_PAGINA);
+
+            totalFilasCruce = primera.filas.size();
+            int totalLeidos = primera.registrosLeidos;
+            int totalNodos = primera.nodosVisitados;
+
+            long cur = primera.siguiente;
+            while (cur >= 0) {
+                Pagina resto = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
+                        incluirSinCoincidenciaCruce, cur, 500);
+                totalFilasCruce += resto.filas.size();
+                totalLeidos += resto.registrosLeidos;
+                totalNodos += resto.nodosVisitados;
+                cur = resto.siguiente;
+            }
+            double ms = (System.nanoTime() - t0) / 1_000_000.0;
+
+            mostrarPaginaCruceEnTabla(primera);
+
+            JOptionPane.showMessageDialog(DialogMenuRegistros,
+                    "Total de filas resultantes: " + totalFilasCruce
+                    + "\nRegistros leídos: " + totalLeidos
+                    + "\nNodos Árbol B visitados: " + totalNodos
+                    + "\nTiempo total: " + String.format("%.3f", ms) + " ms",
+                    "Métricas de Cruce", JOptionPane.INFORMATION_MESSAGE);
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_buttonAceptarCruzarArchivoActionPerformed
+
+    private void configurarColumnasTablaCruce(Archivo otro) {
+        ArrayList<Campo> c1 = archivo.getMetadata().getCampos();
+        ArrayList<Campo> c2 = otro.getMetadata().getCampos();
+        String n1 = archivo.getMetadata().getNombreArchivo();
+        String n2 = otro.getMetadata().getNombreArchivo();
+
+        String[] columnas = new String[c1.size() + c2.size()];
+        for (int i = 0; i < c1.size(); i++) {
+            columnas[i] = n1 + "." + c1.get(i).getNombre();
+        }
+        for (int i = 0; i < c2.size(); i++) {
+            columnas[c1.size() + i] = n2 + "." + c2.get(i).getNombre();
+        }
+
+        DefaultTableModel model = new DefaultTableModel(columnas, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        jTableRegistros.setModel(model);
+        jTableRegistros.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+        for (int i = 0; i < jTableRegistros.getColumnCount(); i++) {
+            jTableRegistros.getColumnModel().getColumn(i).setPreferredWidth(120);
+        }
+    }
+    private void buttonCancelarCruzarArchivoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCancelarCruzarArchivoActionPerformed
+        archivoCruceTemporal = null;
+        DialogCruzarArchivos.dispose();
+    }//GEN-LAST:event_buttonCancelarCruzarArchivoActionPerformed
+
+    private void txtFieldLonMaxCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFieldLonMaxCampoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtFieldLonMaxCampoActionPerformed
+
+    private void EnumTextoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EnumTextoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_EnumTextoActionPerformed
+
+    private void comboBoxCampoAjenoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxCampoAjenoActionPerformed
+        actualizarEtiquetasCamposCruce();
+    }//GEN-LAST:event_comboBoxCampoAjenoActionPerformed
+
+    private void comboBoxModoCruzarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxModoCruzarActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_comboBoxModoCruzarActionPerformed
+
+    private void actualizarEtiquetasCamposCruce() {
+        if (archivo != null && comboBoxCampoBase.getSelectedItem() != null) {
+            Campo cBase = archivo.getMetadata().buscarCampo(comboBoxCampoBase.getSelectedItem().toString());
+            if (cBase != null) {
+                jLabel_CampoArchivoBase.setText(cBase.getNombre() + " [" + cBase.getTipo().name() + "]");
+            }
+        }
+        if (archivoCruceTemporal != null && comboBoxCampoAjeno.getSelectedItem() != null) {
+            Campo cAjeno = archivoCruceTemporal.getMetadata().buscarCampo(comboBoxCampoAjeno.getSelectedItem().toString());
+            if (cAjeno != null) {
+                jLabel_CampoAjeno.setText(cAjeno.getNombre() + " [" + cAjeno.getTipo().name() + "]");
+            }
+        }
+    }
+
     private void configurarColumnasTablaRegistros() {
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         String[] columnas = new String[campos.size()];
@@ -1799,6 +2253,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         };
         jTableRegistros.setModel(model);
+        jTableRegistros.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         jTableRegistros.setRowSelectionAllowed(false);
     }
 
@@ -1907,7 +2362,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         if (!esEnum) {
             EnumTexto.setText("");
         }
-        
+
         DialogAgregarCampos.getContentPane().revalidate();
         DialogAgregarCampos.getContentPane().repaint();
         if (DialogAgregarCampos.isVisible()) {
@@ -1933,35 +2388,39 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return (ContenidoMetadata.PoliticaFit) combo.getSelectedItem();
     }
-    
-    private DefaultMutableTreeNode crearNodoArbol(NodoB nodo, int nivel){
+
+    private DefaultMutableTreeNode crearNodoArbol(NodoB nodo, int nivel) {
         DefaultMutableTreeNode treeNode = new DefaultMutableTreeNode(new ItemArbol(nodo, nivel));
-        if(!nodo.isEsHoja())
+        if (!nodo.isEsHoja()) {
             treeNode.add(new DefaultMutableTreeNode("-"));
+        }
         return treeNode;
     }
-    
-    private void cargarHijos(DefaultMutableTreeNode treeNode){
-        if (!(treeNode.getUserObject() instanceof ItemArbol) || treeNode.getChildCount() == 0)
+
+    private void cargarHijos(DefaultMutableTreeNode treeNode) {
+        if (!(treeNode.getUserObject() instanceof ItemArbol) || treeNode.getChildCount() == 0) {
             return;
+        }
         ItemArbol item = (ItemArbol) treeNode.getUserObject();
         DefaultMutableTreeNode primero = (DefaultMutableTreeNode) treeNode.getFirstChild();
-        if (item.getNodo().isEsHoja()|| primero.getUserObject() instanceof ItemArbol) 
+        if (item.getNodo().isEsHoja() || primero.getUserObject() instanceof ItemArbol) {
             return;
-        
+        }
+
         treeNode.removeAllChildren();
         for (int i = 0; i <= item.getNodo().getCantidadLlaves(); i++) {
             treeNode.add(crearNodoArbol(item.getNodo().getHijos()[i], item.getNivel() + 1));
         }
         ((DefaultTreeModel) jTreeArbolB.getModel()).nodeStructureChanged(treeNode);
     }
-    
-    private void refreshVistaArbol(){
-        if (arbolBVista == null)
+
+    private void refreshVistaArbol() {
+        if (arbolBVista == null) {
             return;
+        }
         DefaultMutableTreeNode raiz = crearNodoArbol(arbolBVista.getRaiz(), 0);
         jTreeArbolB.setModel(new DefaultTreeModel(raiz));
-        jtxtFieldInfoArbol.setText("Orden: " + arbolBVista.getGrado()+ "\nNiveles: " + arbolBVista.altura() +  "\nLlaves: " + arbolBVista.getRaiz().contarLlaves());
+        jtxtFieldInfoArbol.setText("Orden: " + arbolBVista.getGrado() + "\nNiveles: " + arbolBVista.altura() + "\nLlaves: " + arbolBVista.getRaiz().contarLlaves());
         cargarHijos(raiz);
         for (int i = 0; i < raiz.getChildCount(); i++) {
             DefaultMutableTreeNode hijo = (DefaultMutableTreeNode) raiz.getChildAt(i);
@@ -1972,7 +2431,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(new Runnable() {
-             public void run() {
+            public void run() {
                 new MenuPrincipal().setVisible(true);
             }
         });
@@ -1980,6 +2439,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JDialog DialogAgregarCampos;
+    private javax.swing.JDialog DialogCruzarArchivos;
     private javax.swing.JDialog DialogMenuArchivo;
     private javax.swing.JDialog DialogMenuCampos;
     private javax.swing.JDialog DialogMenuIndices;
@@ -1990,6 +2450,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonAbrirMenuCampos;
     private javax.swing.JButton buttonAbrirMenuRegistros;
     private javax.swing.JButton buttonAceptarAgregarCampo;
+    private javax.swing.JButton buttonAceptarCruzarArchivo;
     private javax.swing.JButton buttonAgregarCampo1;
     private javax.swing.JButton buttonAnterior;
     private javax.swing.JButton buttonBorrar;
@@ -1999,6 +2460,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonCambiarOrIndice;
     private javax.swing.JButton buttonCambiarTipo1;
     private javax.swing.JButton buttonCancelarAgregarCampo;
+    private javax.swing.JButton buttonCancelarCruzarArchivo;
     private javax.swing.JButton buttonCargarRegistroPrueba;
     private javax.swing.JButton buttonCerrarArchivo1;
     private javax.swing.JButton buttonCrearArchivo1;
@@ -2020,8 +2482,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JButton buttonSalirRegistros;
     private javax.swing.JButton buttonSiguiente;
     private javax.swing.JButton buttonVisualizarArbolB;
+    private javax.swing.JButton buttonVisualizarAvailList;
     private javax.swing.JCheckBox checkBoxLlavePrimCampo;
     private javax.swing.JCheckBox checkBoxObligatorioCampo;
+    private javax.swing.JComboBox<String> comboBoxCampoAjeno;
+    private javax.swing.JComboBox<String> comboBoxCampoBase;
+    private javax.swing.JComboBox<String> comboBoxModoCruzar;
     private javax.swing.JComboBox<String> comboBoxTipoCampo;
     private javax.swing.JButton jButtonCerrarArbol;
     private javax.swing.JLabel jLabel1;
@@ -2030,7 +2496,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
+    private javax.swing.JLabel jLabel15;
+    private javax.swing.JLabel jLabel16;
+    private javax.swing.JLabel jLabel17;
+    private javax.swing.JLabel jLabel19;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel20;
+    private javax.swing.JLabel jLabel21;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
@@ -2039,6 +2511,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel9;
     private javax.swing.JLabel jLabelNumPagina;
+    private javax.swing.JLabel jLabel_ArchivoBase;
+    private javax.swing.JLabel jLabel_ArchivoCruzar;
+    private javax.swing.JLabel jLabel_CampoAjeno;
+    private javax.swing.JLabel jLabel_CampoArchivoBase;
     private javax.swing.JPanel jPanelMenuArchivo;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
@@ -2051,6 +2527,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JSeparator jSeparator5;
     private javax.swing.JSeparator jSeparator6;
     private javax.swing.JSeparator jSeparator7;
+    private javax.swing.JSeparator jSeparator8;
     private javax.swing.JTable jTableRegistros;
     private javax.swing.JTree jTreeArbolB;
     private javax.swing.JTextField jtxtFieldInfoArbol;
