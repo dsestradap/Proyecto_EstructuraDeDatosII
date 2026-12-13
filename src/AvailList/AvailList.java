@@ -220,7 +220,7 @@ public class AvailList {
         int minimo = Math.max(meta.getTamanoMinimoHueco(), TAM_META_HUECO); // evitar que el tamaño minimo nunca sea menor que 17
         sacarDeLista(offset);
         int sobrante = tam - necesario;
-        if (sobrante >= meta.getTamanoMinimoHueco()) {
+        if (sobrante >= minimo) {
             insertarEnLista(offset + necesario, sobrante);
             return necesario;
         }

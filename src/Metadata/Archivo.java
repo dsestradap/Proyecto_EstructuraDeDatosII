@@ -284,7 +284,7 @@ public class Archivo {
             persistirEncabezado();
             throw ex;
         }
-        
+
     }
 
     public void borrarRegistro(int offset) throws ArchivoException {
@@ -301,6 +301,7 @@ public class Archivo {
         }
         marcarCambios();
         persistirEncabezado();
+        persistirIndices();
     }
 
     public Pagina listarPagina(long cursor, int max) throws ArchivoException {
@@ -829,14 +830,20 @@ public class Archivo {
             }
         }
     }
-    
+
     private void validarIndicesUnicos(String[] valores) throws ArchivoException {
         ArrayList<Campo> campos = metadata.getCampos();
         for (Indice indice : metadata.getIndices()) {
             int posicion = campos.indexOf(indice.getCampo());
-            if (posicion >= 0 && !valores[posicion].isEmpty() && getArbol(indice).buscar(new Llave(valores[posicion], 0)) != null) 
+            if (posicion >= 0 && !valores[posicion].isEmpty() && getArbol(indice).buscar(new Llave(valores[posicion], 0)) != null) {
                 throw new ArchivoException("Valor duplicado en el indice unico de " + indice.getCampo().getNombre() + ": " + valores[posicion]);
+            }
         }
     }
 
+    private void persistirIndices() throws ArchivoException {
+        for (Indice indice : metadata.getIndices()) {
+            getArbol(indice).guardar(rutaIndice(indice));
+        }
+    }
 }
