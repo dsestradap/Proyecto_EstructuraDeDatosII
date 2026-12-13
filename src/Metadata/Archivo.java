@@ -242,8 +242,49 @@ public class Archivo {
     }
 
     public void modificarRegistro(int offset, String[] nuevos) throws ArchivoException {
+        String[] actuales = leerRegistro(offset);
+        String[] v = normalizar(nuevos);
 
-        throw new ArchivoException("Pendiente de implementar: modificarRegistro.");
+        String error = validarValores(v);
+        if (!error.isEmpty()) {
+            throw new ArchivoException(error);
+        }
+
+        Campo pk = metadata.getLlavePrimaria();
+        int ipk = metadata.getCampos().indexOf(pk);
+        if (!v[ipk].equals(actuales[ipk])) {
+            try (RandomAccessFile raf = abrirDat("r")) {
+                if (existeValorEn(raf, pk, v[ipk])) {
+                    throw new ArchivoException("Ya existe un registro con " + pk.getNombre() + " = " + v[ipk] + ".");
+                }
+            } catch (IOException e) {
+                throw new ArchivoException("Error de disco al validar la llave primaria: " + e.getMessage());
+            }
+        }
+
+        ArrayList<Campo> campos = metadata.getCampos();
+        for (Indice indice : metadata.getIndices()) {
+            int pos = campos.indexOf(indice.getCampo());
+            if (pos >= 0 && !v[pos].isEmpty() && !v[pos].equals(actuales[pos])) {
+                if (getArbol(indice).buscar(new Llave(v[pos], 0)) != null) {
+                    throw new ArchivoException("Valor duplicado en el indice unico de "
+                            + indice.getCampo().getNombre() + ": " + v[pos]);
+                }
+            }
+        }
+
+        borrarRegistro(offset);
+        try {
+            introducirRegistro(v);
+            metadata.registrosEliminados--;
+            persistirEncabezado();
+        } catch (ArchivoException ex) {
+            introducirRegistro(actuales);
+            metadata.registrosEliminados--;
+            persistirEncabezado();
+            throw ex;
+        }
+        
     }
 
     public void borrarRegistro(int offset) throws ArchivoException {
@@ -424,7 +465,33 @@ public class Archivo {
     }
 
     public void crearIndice(Campo campo, int orden) throws ArchivoException {
-        throw new ArchivoException("Pendiente de implementar: crearIndice con registros existentes.");
+        String msg = metadata.crearIndice(campo, orden);
+        if (!ContenidoMetadata.esError(msg)) {
+            getArbol(metadata.getIndicePorCampo(campo));
+            marcarCambios();
+            return;
+        }
+        if (campo == null || !metadata.getCampos().contains(campo)) {
+            throw new ArchivoException("El campo no existe.");
+        }
+        if (metadata.getIndicePorCampo(campo) != null) {
+            throw new ArchivoException("Este campo ya tiene un índice.");
+        }
+        String errOrden = ContenidoMetadata.validar(orden);
+        if (!errOrden.isEmpty()) {
+            throw new ArchivoException(errOrden);
+        }
+        String nombreIdx = metadata.nombreArchivoIndice(campo.getNombre());
+        metadata.getIndicesPorBorrar().remove(nombreIdx);
+        Indice nuevo = new Indice(campo, orden, nombreIdx);
+        metadata.getIndices().add(nuevo);
+        try {
+            reconstruirIndice(nuevo);
+        } catch (ArchivoException ex) {
+            metadata.getIndices().remove(nuevo);
+            arboles.remove(nuevo);
+            throw ex;
+        }
     }
 
     public Pagina cruzarPagina(Archivo otro, Campo propio, Campo ajeno, boolean incluirSinCoincidencia,
@@ -486,7 +553,7 @@ public class Archivo {
         }
         p.registrosLeidos = (lecturas - lecA0) + (otro.lecturas - lecB0);
         // opcional: agrega a Pagina los campos nodosVisitados (int) y tiempoMs (double)
-        // p.nodosVisitados = nodos[0];
+        p.nodosVisitados = nodos[0];
         // p.tiempoMs = (System.nanoTime() - t0) / 1000000.0;
         return p;
     }
