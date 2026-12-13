@@ -102,29 +102,6 @@ public class Archivo {
         cambios = false;
     }
 
-    public ContenidoMetadata getMetadata() {
-        return metadata;
-    }
-
-    public Path getCarpeta() {
-        return carpeta;
-    }
-
-    public boolean hayCambios() {
-        return cambios;
-    }
-
-    public void marcarCambios() {
-        cambios = true;
-    }
-
-    public Path rutaDat() {
-        return carpeta.resolve(base + ".dat");
-    }
-
-    private File rutaIndice(Indice indice) {
-        return carpeta.resolve(indice.getNombreArchivo()).toFile();
-    }
 
     private ArbolB crearArbolVacio(Indice indice) throws ArchivoException {
         ArbolB arbol = new ArbolB(indice.getOrdenArbol(), indice.getCampo().getTipo());
@@ -197,7 +174,7 @@ public class Archivo {
         persistirIndices();
     }
 
-    private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
+    private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores, HashMap<String, Archivo> cacheRef)
             throws ArchivoException, IOException {
         String error = validarValores(valores);
         if (!error.isEmpty()) {
@@ -209,6 +186,7 @@ public class Archivo {
             throw new ArchivoException("Ya existe un registro con " + pk.getNombre() + " = " + valores[ipk] + ".");
         }
         validarIndicesUnicos(valores);
+        validarLlavesForaneas(valores, cacheRef);
         byte[] payload = codificar(valores);
         int necesario = tamanoBloque(payload);
         int[] ubicacion = reservarEspacio(raf, avail, necesario);
@@ -217,6 +195,11 @@ public class Archivo {
         metadata.registrosActivos++;
         return ubicacion[0];
     }
+    
+    private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
+         throws ArchivoException, IOException {
+     return introducirEn(raf, avail, valores, new HashMap<>());
+ }
 
     public Busqueda buscarPorCampo(Campo campo, String valor) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
@@ -273,7 +256,12 @@ public class Archivo {
                 }
             }
         }
-
+        
+        if (!v[ipk].equals(actuales[ipk])) {
+            verificarSinReferenciasExternas(actuales[ipk]);
+        }
+        validarLlavesForaneas(v, new HashMap<>());
+        
         borrarRegistro(offset);
         try {
             introducirRegistro(v);
@@ -292,6 +280,11 @@ public class Archivo {
         try (RandomAccessFile raf = abrirDat("rw")) {
             AvailList avail = new AvailList(raf, metadata);
             String[] valores = leerEn(raf, offset);
+            Campo pk = metadata.getLlavePrimaria();
+            int ipk = metadata.getCampos().indexOf(pk);
+            if (ipk >= 0) {
+                verificarSinReferenciasExternas(valores[ipk]);
+            }
             int slot = leerInt(raf, offset);
             quitarLlaves(valores, offset);
             avail.liberar(offset, slot);
@@ -340,6 +333,7 @@ public class Archivo {
             AvailList avail = new AvailList(raf, metadata);
             int numFila = 1;
             ArrayList<String> fila;
+            HashMap<String, Archivo> cacheRef = new HashMap<>();
             while ((fila = leerFilaCSV(br)) != null) {
                 numFila++;
                 if (fila.size() == 1 && fila.get(0).trim().isEmpty()) {
@@ -350,7 +344,7 @@ public class Archivo {
                     continue;
                 }
                 try {
-                    introducirEn(raf, avail, normalizar(armarValores(fila, col)));
+                    introducirEn(raf, avail, normalizar(armarValores(fila, col)), cacheRef);
                     resumen.insertados++;
                 } catch (ArchivoException e) {
                     rechazarFila(resumen, numFila, e.getMessage());
@@ -503,63 +497,227 @@ public class Archivo {
             throw new ArchivoException(err);
         }
         final int ip = metadata.getCampos().indexOf(propio);
-        if (ip < 0 || otro.metadata.getCampos().indexOf(ajeno) < 0) {
+        final int ipOtro = otro.metadata.getCampos().indexOf(ajeno);
+        if (ip < 0 || ipOtro < 0) {
             throw new ArchivoException("El campo no pertenece al archivo.");
         }
+
+        // El índice es opcional: si existe se usa; si no, se escanea el archivo ajeno
         Indice ixOtro = otro.metadata.getIndicePorCampo(ajeno);
-        if (ixOtro == null) {
-            throw new ArchivoException("El archivo " + otro.metadata.getNombreArchivo()
-                    + " no tiene indice sobre " + ajeno.getNombre() + ".");
-        }
-        final ArbolB arbolOtro = otro.getArbol(ixOtro);
+        final ArbolB arbolOtro = (ixOtro != null) ? otro.getArbol(ixOtro) : null;
+        final Campo.Tipo tipoAjeno = ajeno.getTipo();
         final int tamano = max <= 0 ? 20 : max;
         final int columnasOtro = otro.metadata.getCampos().size();
         final Pagina p = new Pagina();
 
         int lecA0 = lecturas;
         int lecB0 = otro.lecturas;
-        long t0 = System.nanoTime();
         int[] nodos = {0};
 
         try (RandomAccessFile rafA = abrirDat("r"); RandomAccessFile rafB = otro.abrirDat("r")) {
             p.siguiente = escanear(rafA, cursor, (off, v) -> {
                 String valor = v[ip].trim();
-                String[] pareja = null;
+                ArrayList<String[]> parejas = new ArrayList<>();
+
                 if (!valor.isEmpty()) {
-                    Llave hallada = arbolOtro.buscar(new Llave(valor, 0));
-                    nodos[0] += arbolOtro.getNodosVisitados();
-                    if (hallada != null) {
-                        try {
-                            pareja = otro.leerEn(rafB, hallada.getOffset());
-                        } catch (ArchivoException ex) {
-                            System.getLogger(Archivo.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-                        } catch (IOException ex) {
-                            System.getLogger(Archivo.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                    try {
+                        if (arbolOtro != null) {
+                            Llave hallada = arbolOtro.buscar(new Llave(valor, 0));
+                            nodos[0] += arbolOtro.getNodosVisitados();
+                            if (hallada != null) {
+                                parejas.add(otro.leerEn(rafB, hallada.getOffset()));
+                            }
+                        } else {
+                            otro.escanear(rafB, ContenidoMetadata.INICIO_DATOS, (offB, vB) -> {
+                                if (!vB[ipOtro].isEmpty() && Campo.comparar(tipoAjeno, vB[ipOtro], valor) == 0) {
+                                    parejas.add(vB);
+                                }
+                                return true;
+                            });
                         }
+                    } catch (IOException ex) {
+                        throw new ArchivoException("Error de lectura al cruzar: " + ex.getMessage());
                     }
                 }
-                if (pareja != null || incluirSinCoincidencia) {
-                    if (pareja == null) {
-                        pareja = new String[columnasOtro];
-                        java.util.Arrays.fill(pareja, "");
+
+                if (!parejas.isEmpty()) {
+                    for (String[] pareja : parejas) {
+                        String[] fila = new String[v.length + pareja.length];
+                        System.arraycopy(v, 0, fila, 0, v.length);
+                        System.arraycopy(pareja, 0, fila, v.length, pareja.length);
+                        p.filas.add(fila);
                     }
-                    String[] fila = new String[v.length + pareja.length];
+                } else if (incluirSinCoincidencia) {
+                    String[] vacia = new String[columnasOtro];
+                    java.util.Arrays.fill(vacia, "");
+                    String[] fila = new String[v.length + vacia.length];
                     System.arraycopy(v, 0, fila, 0, v.length);
-                    System.arraycopy(pareja, 0, fila, v.length, pareja.length);
+                    System.arraycopy(vacia, 0, fila, v.length, vacia.length);
                     p.filas.add(fila);
                 }
+
                 return p.filas.size() < tamano;
             });
         } catch (IOException e) {
             throw new ArchivoException("Error de disco al cruzar: " + e.getMessage());
         }
+
         p.registrosLeidos = (lecturas - lecA0) + (otro.lecturas - lecB0);
-        // opcional: agrega a Pagina los campos nodosVisitados (int) y tiempoMs (double)
         p.nodosVisitados = nodos[0];
-        // p.tiempoMs = (System.nanoTime() - t0) / 1000000.0;
         return p;
     }
+    
+    public Archivo generarArchivoCruce(Archivo otro, Campo propio, Campo ajeno,
+            boolean incluirSinCoincidencia, File carpetaDestino, String nombreNuevo) throws ArchivoException {
+        String err = validarCruce(otro, propio, ajeno);
+        if (!err.isEmpty()) {
+            throw new ArchivoException(err);
+        }
+        final int ip = metadata.getCampos().indexOf(propio);
+        final int ipOtro = otro.metadata.getCampos().indexOf(ajeno);
+        if (ip < 0 || ipOtro < 0) {
+            throw new ArchivoException("El campo no pertenece al archivo.");
+        }
 
+        Archivo nuevo = Archivo.crear(carpetaDestino, nombreNuevo);
+        ContenidoMetadata metaNuevo = nuevo.getMetadata();
+        metaNuevo.setPoliticaFit(this.metadata.getPoliticaFit());
+
+        // 1. Copiar campos del archivo base (conservando su llave primaria)
+        Campo pkBase = this.metadata.getLlavePrimaria();
+        for (Campo c : this.metadata.getCampos()) {
+            boolean esPk = (c == pkBase);
+            ArrayList<String> ops = c.getOpciones() == null ? new ArrayList<>() : new ArrayList<>(c.getOpciones());
+            Campo copia = new Campo(ops, c.getNombre(), c.getLongitudMaxima(), c.getTipo(),
+                    c.isObligatorio(), esPk ? null : c.getValorDefecto());
+            String msg = metaNuevo.agregarCampo(copia, esPk);
+            if (ContenidoMetadata.esError(msg)) {
+                throw new ArchivoException(msg);
+            }
+        }
+
+        // 2. Copiar campos del archivo ajeno (renombrando si hay choque de nombres)
+        String sufijoAjeno = otro.metadata.getNombreArchivo().replaceAll("[^A-Za-z0-9_]", "_");
+        for (Campo c : otro.metadata.getCampos()) {
+            String nombreCampo = c.getNombre();
+            if (metaNuevo.buscarCampo(nombreCampo) != null) {
+                String baseNombre = nombreCampo + "_" + sufijoAjeno;
+                nombreCampo = baseNombre;
+                int n = 2;
+                while (metaNuevo.buscarCampo(nombreCampo) != null) {
+                    nombreCampo = baseNombre + "_" + (n++);
+                }
+            }
+            boolean obligatorio = !incluirSinCoincidencia && c.isObligatorio();
+            ArrayList<String> ops = c.getOpciones() == null ? new ArrayList<>() : new ArrayList<>(c.getOpciones());
+            Campo copia = new Campo(ops, nombreCampo, c.getLongitudMaxima(), c.getTipo(),
+                    obligatorio, c.getValorDefecto());
+            String msg = metaNuevo.agregarCampo(copia, false);
+            if (ContenidoMetadata.esError(msg)) {
+                throw new ArchivoException(msg);
+            }
+        }
+
+        // 3. Crear encabezado de 16 KB y el .idx de la llave primaria en disco
+        nuevo.guardar();
+
+        Indice ixOtro = otro.metadata.getIndicePorCampo(ajeno);
+        final ArbolB arbolOtro = (ixOtro != null) ? otro.getArbol(ixOtro) : null;
+        final Campo.Tipo tipoAjeno = ajeno.getTipo();
+        final int columnasOtro = otro.metadata.getCampos().size();
+
+        // 4. Recorrer todo el archivo base e insertar cada fila resultante
+        try (RandomAccessFile rafA = abrirDat("r"); RandomAccessFile rafB = otro.abrirDat("r"); RandomAccessFile rafNuevo = nuevo.abrirDat("rw")) {
+
+            AvailList availNuevo = new AvailList(rafNuevo, metaNuevo);
+
+            escanear(rafA, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
+                String valor = v[ip].trim();
+                ArrayList<String[]> parejas = new ArrayList<>();
+
+                if (!valor.isEmpty()) {
+                    try {
+                        if (arbolOtro != null) {
+                            Llave hallada = arbolOtro.buscar(new Llave(valor, 0));
+                            if (hallada != null) {
+                                parejas.add(otro.leerEn(rafB, hallada.getOffset()));
+                            }
+                        } else {
+                            otro.escanear(rafB, ContenidoMetadata.INICIO_DATOS, (offB, vB) -> {
+                                if (!vB[ipOtro].isEmpty() && Campo.comparar(tipoAjeno, vB[ipOtro], valor) == 0) {
+                                    parejas.add(vB);
+                                }
+                                return true;
+                            });
+                        }
+                    } catch (IOException ex) {
+                        throw new ArchivoException("Error de lectura durante el cruce: " + ex.getMessage());
+                    }
+                }
+
+                try {
+                    if (!parejas.isEmpty()) {
+                        for (String[] pareja : parejas) {
+                            String[] fila = new String[v.length + pareja.length];
+                            System.arraycopy(v, 0, fila, 0, v.length);
+                            System.arraycopy(pareja, 0, fila, v.length, pareja.length);
+                            nuevo.introducirEn(rafNuevo, availNuevo, nuevo.normalizar(fila));
+                        }
+                    } else if (incluirSinCoincidencia) {
+                        String[] vacia = new String[columnasOtro];
+                        java.util.Arrays.fill(vacia, "");
+                        String[] fila = new String[v.length + vacia.length];
+                        System.arraycopy(v, 0, fila, 0, v.length);
+                        System.arraycopy(vacia, 0, fila, v.length, vacia.length);
+                        nuevo.introducirEn(rafNuevo, availNuevo, nuevo.normalizar(fila));
+                    }
+                } catch (IOException ex) {
+                    throw new ArchivoException("Error al escribir registro cruzado: " + ex.getMessage());
+                }
+                return true;
+            });
+        } catch (IOException e) {
+            throw new ArchivoException("Error de disco al generar el archivo del cruce: " + e.getMessage());
+        }
+
+        // 5. Persistir metadata final (registrosActivos) y el árbol B
+        nuevo.guardar();
+        return nuevo;
+    }
+
+    public String obtenerEstadisticasArchivo() throws ArchivoException {
+        long tamArchivo = 0;
+        try {
+            if (Files.exists(rutaDat())) {
+                tamArchivo = Files.size(rutaDat());
+            }
+        } catch (IOException e) {
+            throw new ArchivoException("No se pudo leer el tamaño del archivo: " + e.getMessage());
+        }
+
+        long tamEncabezado = tamArchivo >= ContenidoMetadata.TAM_ENCABEZADO
+                ? ContenidoMetadata.TAM_ENCABEZADO : 0;
+        long bytesLibres = metadata.getByteLibres();
+        long bytesActivos = Math.max(0, tamArchivo - tamEncabezado - bytesLibres);
+        long activos = metadata.getRegistrosActivos();
+        long eliminados = metadata.getRegistrosEliminados();
+        String pk = metadata.getLlavePrimaria() != null
+                ? metadata.getLlavePrimaria().getNombre() : "N/A";
+
+        return "Archivo: " + metadata.getNombreArchivo() + ".dat"
+                + "\nPolítica de ajuste: " + metadata.getPoliticaFit()
+                + "\nLlave primaria: " + pk
+                + "\nCampos: " + metadata.getCampos().size()
+                + "\nÍndices: " + metadata.getIndices().size()
+                + "\n\nRegistros activos: " + activos
+                + "\nRegistros eliminados: " + eliminados
+                + "\nTotal registros (histórico): " + (activos + eliminados)
+                + "\n\nBytes ocupados (activos): " + bytesActivos + " bytes"
+                + "\nBytes libres: " + bytesLibres + " bytes"
+                + "\nTamaño de encabezado: " + tamEncabezado + " bytes"
+                + "\nTamaño total en disco: " + tamArchivo + " bytes";
+    }
+    
     public String validarCruce(Archivo otro, Campo propio, Campo ajeno) {
         if (otro == null || propio == null || ajeno == null) {
             return "Seleccione el archivo y el campo de cada lado.";
@@ -846,5 +1004,231 @@ public class Archivo {
         for (Indice indice : metadata.getIndices()) {
             getArbol(indice).guardar(rutaIndice(indice));
         }
+    }
+    
+    public void declararLlaveForanea(Campo campoLocal, File archivoReferenciadoDat) throws ArchivoException {
+        if (campoLocal == null || !metadata.getCampos().contains(campoLocal)) {
+            throw new ArchivoException("El campo seleccionado no pertenece a este archivo.");
+        }
+        if (metadata.getLlaveForaneaPorCampo(campoLocal) != null) {
+            throw new ArchivoException("El campo " + campoLocal.getNombre() + " ya tiene una llave foránea declarada.");
+        }
+        if (campoLocal.getTipo() == Campo.Tipo.BOOLEANO || campoLocal.getTipo() == Campo.Tipo.ENUM) {
+            throw new ArchivoException("Un campo " + campoLocal.getTipo() + " no puede ser llave foránea.");
+        }
+        if (archivoReferenciadoDat == null || !archivoReferenciadoDat.isFile()) {
+            throw new ArchivoException("El archivo referenciado no existe o no está disponible.");
+        }
+
+        Archivo ref = Archivo.abrir(archivoReferenciadoDat);
+        ContenidoMetadata metaRef = ref.getMetadata();
+
+        if (metaRef.getNombreArchivo().equalsIgnoreCase(metadata.getNombreArchivo())) {
+            throw new ArchivoException("Un archivo no puede referenciarse a sí mismo como llave foránea.");
+        }
+        Campo pkRef = metaRef.getLlavePrimaria();
+        if (pkRef == null) {
+            throw new ArchivoException("El archivo referenciado no tiene llave primaria.");
+        }
+        if (campoLocal.getTipo() != pkRef.getTipo()) {
+            throw new ArchivoException("Tipos incompatibles: " + campoLocal.getNombre() + " es "
+                    + campoLocal.getTipo() + " y " + metaRef.getNombreArchivo() + "." + pkRef.getNombre()
+                    + " es " + pkRef.getTipo() + ".");
+        }
+
+        LlaveForanea nuevaFk = new LlaveForanea(campoLocal, metaRef.getNombreArchivo(), pkRef.getNombre());
+
+        // Si ya hay registros activos en este archivo, validar que todos existan en el padre antes de aceptar
+        if (metadata.registrosActivos > 0 && Files.exists(rutaDat())) {
+            Indice ixPkRef = metaRef.getIndicePorCampo(pkRef);
+            if (ixPkRef == null) {
+                throw new ArchivoException("El archivo referenciado no tiene índice en su llave primaria.");
+            }
+            ArbolB arbolPkRef = ref.getArbol(ixPkRef);
+            int posLocal = metadata.getCampos().indexOf(campoLocal);
+            try (RandomAccessFile raf = abrirDat("r")) {
+                escanear(raf, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
+                    String val = v[posLocal];
+                    if (!val.isEmpty() && arbolPkRef.buscar(new Llave(val, 0)) == null) {
+                        throw new ArchivoException("No se puede declarar la llave foránea: el registro existente con "
+                                + campoLocal.getNombre() + " = '" + val + "' no existe en "
+                                + metaRef.getNombreArchivo() + "." + pkRef.getNombre() + ".");
+                    }
+                    return true;
+                });
+            } catch (IOException e) {
+                throw new ArchivoException("Error al verificar registros existentes: " + e.getMessage());
+            }
+        }
+
+        metadata.getLlavesForaneas().add(nuevaFk);
+        marcarCambios();
+        if (Files.exists(rutaDat())) {
+            persistirEncabezado();
+        }
+    }
+
+    public void eliminarLlaveForanea(Campo campoLocal) throws ArchivoException {
+        LlaveForanea fk = metadata.getLlaveForaneaPorCampo(campoLocal);
+        if (fk == null) {
+            throw new ArchivoException("Este campo no tiene llave foránea.");
+        }
+        metadata.getLlavesForaneas().remove(fk);
+        marcarCambios();
+        if (Files.exists(rutaDat())) {
+            persistirEncabezado();
+        }
+    }
+    
+    private void validarLlavesForaneas(String[] valores, HashMap<String, Archivo> cacheRef) throws ArchivoException {
+        if (metadata.getLlavesForaneas().isEmpty()) {
+            return;
+        }
+        ArrayList<Campo> cs = metadata.getCampos();
+        for (LlaveForanea fk : metadata.getLlavesForaneas()) {
+            int pos = cs.indexOf(fk.getCampoLocal());
+            if (pos < 0) {
+                continue;
+            }
+            String val = valores[pos];
+            if (val == null || val.isEmpty()) {
+                continue; // Si es obligatorio, validarValores ya lo rechazó
+            }
+
+            String nombreRef = fk.getArchivoReferenciado();
+            Archivo ref = cacheRef.get(nombreRef);
+            if (ref == null) {
+                Path rutaRef = carpeta.resolve(nombreRef + ".dat");
+                if (!Files.exists(rutaRef) || !Files.isRegularFile(rutaRef)) {
+                    throw new ArchivoException("Integridad referencial: el archivo referenciado '"
+                            + nombreRef + ".dat' no está disponible en la carpeta.");
+                }
+                try {
+                    ref = Archivo.abrir(rutaRef.toFile());
+                } catch (ArchivoException ex) {
+                    throw new ArchivoException("Integridad referencial: no se pudo abrir el archivo referenciado '"
+                            + nombreRef + ".dat': " + ex.getMessage());
+                }
+                cacheRef.put(nombreRef, ref);
+            }
+
+            Campo pkRef = ref.getMetadata().getLlavePrimaria();
+            Indice ixPk = (pkRef != null) ? ref.getMetadata().getIndicePorCampo(pkRef) : null;
+            if (pkRef == null || ixPk == null) {
+                throw new ArchivoException("Integridad referencial: el índice primario de '"
+                        + nombreRef + "' no está disponible.");
+            }
+
+            ArbolB arbolPk = ref.getArbol(ixPk);
+            if (arbolPk.buscar(new Llave(val, 0)) == null) {
+                throw new ArchivoException("Integridad referencial: el valor '" + val + "' en "
+                        + fk.getCampoLocal().getNombre() + " no existe en "
+                        + nombreRef + "." + fk.getCampoReferenciado() + ".");
+            }
+        }
+    }
+
+    private void verificarSinReferenciasExternas(String valorPk) throws ArchivoException {
+        if (valorPk == null || valorPk.isEmpty() || carpeta == null || !Files.isDirectory(carpeta)) {
+            return;
+        }
+        String miNombre = metadata.getNombreArchivo();
+        Path miRuta = rutaDat().toAbsolutePath().normalize();
+
+        java.util.List<Path> archivosDat;
+        try (java.util.stream.Stream<Path> stream = Files.list(carpeta)) {
+            archivosDat = stream
+                    .filter(p -> Files.isRegularFile(p)
+                    && p.getFileName().toString().toLowerCase().endsWith(".dat")
+                    && !p.toAbsolutePath().normalize().equals(miRuta))
+                    .collect(java.util.stream.Collectors.toList());
+        } catch (IOException e) {
+            throw new ArchivoException("No se pudo revisar referencias en la carpeta: " + e.getMessage());
+        }
+
+        for (Path pathHijo : archivosDat) {
+            ContenidoMetadata metaHijo;
+            try {
+                metaHijo = ContenidoMetadata.cargar(pathHijo);
+            } catch (ArchivoException ex) {
+                continue; // Ignora .dat ajenos al formato MDBM
+            }
+
+            for (LlaveForanea fk : metaHijo.getLlavesForaneas()) {
+                if (!fk.getArchivoReferenciado().equalsIgnoreCase(miNombre)) {
+                    continue;
+                }
+                Archivo hijo;
+                try {
+                    hijo = Archivo.abrir(pathHijo.toFile());
+                } catch (ArchivoException ex) {
+                    throw new ArchivoException("Integridad referencial: no se puede eliminar (" + valorPk
+                            + ") porque no se pudo verificar el archivo dependiente '"
+                            + metaHijo.getNombreArchivo() + ".dat': " + ex.getMessage());
+                }
+
+                Campo campoFk = fk.getCampoLocal();
+                int colFk = metaHijo.getCampos().indexOf(campoFk);
+                if (colFk < 0) {
+                    continue;
+                }
+
+                // Si el campo FK tiene índice propio, búsqueda directa O(log n)
+                Indice ixFk = metaHijo.getIndicePorCampo(campoFk);
+                if (ixFk != null) {
+                    if (hijo.getArbol(ixFk).buscar(new Llave(valorPk, 0)) != null) {
+                        throw new ArchivoException("Integridad referencial: no se puede eliminar el registro ("
+                                + valorPk + ") porque está referenciado en '"
+                                + metaHijo.getNombreArchivo() + "." + campoFk.getNombre() + "'.");
+                    }
+                } else {
+                    // Escaneo secuencial deteniéndose en la primera coincidencia
+                    final Campo.Tipo tipoFk = campoFk.getTipo();
+                    final boolean[] encontrado = {false};
+                    try (RandomAccessFile rafHijo = hijo.abrirDat("r")) {
+                        hijo.escanear(rafHijo, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
+                            if (!v[colFk].isEmpty() && Campo.comparar(tipoFk, v[colFk], valorPk) == 0) {
+                                encontrado[0] = true;
+                                return false; // Detiene el escaneo de inmediato
+                            }
+                            return true;
+                        });
+                    } catch (IOException e) {
+                        throw new ArchivoException("Error al verificar referencias en '"
+                                + metaHijo.getNombreArchivo() + ".dat': " + e.getMessage());
+                    }
+                    if (encontrado[0]) {
+                        throw new ArchivoException("Integridad referencial: no se puede eliminar el registro ("
+                                + valorPk + ") porque está referenciado en '"
+                                + metaHijo.getNombreArchivo() + "." + campoFk.getNombre() + "'.");
+                    }
+                }
+            }
+        }
+    }
+    
+    
+    public ContenidoMetadata getMetadata() {
+        return metadata;
+    }
+
+    public Path getCarpeta() {
+        return carpeta;
+    }
+
+    public boolean hayCambios() {
+        return cambios;
+    }
+
+    public void marcarCambios() {
+        cambios = true;
+    }
+
+    public Path rutaDat() {
+        return carpeta.resolve(base + ".dat");
+    }
+
+    private File rutaIndice(Indice indice) {
+        return carpeta.resolve(indice.getNombreArchivo()).toFile();
     }
 }

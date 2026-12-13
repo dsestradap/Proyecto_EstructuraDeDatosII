@@ -121,7 +121,7 @@ public class NodoB {
         for (int j = 0; j < z.cantidadLlaves; j++) 
             y.llaves[y.cantidadLlaves + 1 + j] = z.llaves[j];
         if(!y.esHoja){
-            for (int j = 0; j < z.cantidadLlaves; j++) 
+            for (int j = 0; j <= z.cantidadLlaves; j++) 
                 y.hijos[y.cantidadLlaves + 1 + j] = z.hijos[j];
         }
         y.cantidadLlaves = y.cantidadLlaves + z.cantidadLlaves + 1;
