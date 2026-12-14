@@ -24,6 +24,7 @@ import javax.swing.JTextField;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
+import com.toedter.calendar.JDateChooser;
 
 public class MenuPrincipal extends javax.swing.JFrame {
 
@@ -1619,12 +1620,25 @@ public class MenuPrincipal extends javax.swing.JFrame {
             } else if (c.getValorDefecto() != null) {
                 inicial = c.getValorDefecto();
             }
-            cajas[i] = new JTextField(inicial, 20);
-            panel.add(cajas[i]);
+            //campos fechas con calendario
+            if(c.getTipo() == Campo.Tipo.FECHA){
+                JDateChooser dateChooser = new JDateChooser();
+                dateChooser.setDateFormatString("yyyy-MM-dd");
+                try{
+                    dateChooser.setDate(java.sql.Date.valueOf(java.time.LocalDate.parse(inicial.trim())));
+                }catch (Exception e){
+                }
+                cajas[i] = (JTextField) dateChooser.getDateEditor().getUiComponent();
+                panel.add(dateChooser);
+            }else{
+                cajas[i] = new JTextField(inicial, 20);
+                panel.add(cajas[i]);
+            }
         }
 
         JScrollPane sp = new JScrollPane(panel);
-        sp.setPreferredSize(new Dimension(650, Math.min(420, 50 + 34 * cajas.length)));
+        int ancho = Math.min(1100, panel.getPreferredSize().width + 30); 
+        sp.setPreferredSize(new Dimension(ancho, Math.min(420, 50 + 34 * cajas.length)));
         if (JOptionPane.showConfirmDialog(DialogMenuRegistros, sp, titulo,
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
             return null;
