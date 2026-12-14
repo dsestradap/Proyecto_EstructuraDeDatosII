@@ -105,13 +105,38 @@ public class AvailList {
         }
     }
 
-    void insertarEnLista(int offset, int tamano) throws ArchivoException {
-        int viejaCabeza = meta.getCabeza();
-        escribirHueco(offset, tamano, -1, viejaCabeza);
-        if (viejaCabeza != -1) {
-            escribirAnterior(viejaCabeza, offset);
+    private boolean iraAntes(int nuevo, int existente) {
+        switch (meta.getPoliticaFit()) {
+            case BESTFIT:
+                return nuevo < existente;   //de menor a mayor 
+            case WORSTFIT:
+                return nuevo > existente;   // de mayor a menor
+            default:
+                return true;
         }
-        meta.setCabeza(offset);
+    }
+
+    void insertarEnLista(int offset, int tamano) throws ArchivoException {
+        int ant = -1;
+        int sig = meta.getCabeza();
+        int limite = limiteIteraciones();
+        int pasos = 0;
+        while (sig != -1 && !iraAntes(tamano, leerTamano(sig))) {
+            if (++pasos > limite) {
+                throw new ArchivoException("Avail list corrupta: ciclo detectado.");
+            }
+            ant = sig;
+            sig = leerSiguiente(sig);
+        }
+        escribirHueco(offset, tamano, ant, sig);
+        if (ant != -1) {
+            escribirSiguiente(ant, offset);
+        } else {
+            meta.setCabeza(offset);
+        }
+        if (sig != -1) {
+            escribirAnterior(sig, offset);
+        }
         meta.setByteLibres(meta.getByteLibres() + tamano);
     }
 
@@ -139,18 +164,14 @@ public class AvailList {
     }
 
     int buscarHueco(int tamanoNecesario) throws ArchivoException {
-        switch (meta.getPoliticaFit()) {
-            case FIRSTFIT -> {
-                return buscarFirstFit(tamanoNecesario);
-            }
-            case BESTFIT -> {
-                return buscarBestFit(tamanoNecesario);
-            }
-            case WORSTFIT -> {
-                return buscarWorstFit(tamanoNecesario);
-            }
+        int cabeza = meta.getCabeza();
+        if (cabeza == -1) {
+            return -1;
         }
-        return -1;
+        if (meta.getPoliticaFit() == ContenidoMetadata.PoliticaFit.WORSTFIT) {
+            return cabe(leerTamano(cabeza), tamanoNecesario) ? cabeza : -1;
+        }
+        return buscarFirstFit(tamanoNecesario);
     }
 
     int buscarFirstFit(int tamanoNecesario) throws ArchivoException {
@@ -169,46 +190,35 @@ public class AvailList {
         return -1;
     }
 
-    int buscarBestFit(int tamanoNecesario) throws ArchivoException {
-        int actual = meta.getCabeza();
-        int mejorOffset = -1;
-        int mejorTam = Integer.MAX_VALUE;
-        int limite = limiteIteraciones();
-        int pasos = 0;
-        while (actual != -1) {
-            if (++pasos > limite) {
-                throw new ArchivoException("Avail list corrupta: ciclo detectado.");
-            }
-            int tamActual = leerTamano(actual);
-            if (cabe(tamActual, tamanoNecesario) && tamActual < mejorTam) {
-                mejorOffset = actual;
-                mejorTam = tamActual;
-            }
-            actual = leerSiguiente(actual);
-
+    public boolean reordenar() throws ArchivoException {
+        ContenidoMetadata.PoliticaFit p = meta.getPoliticaFit();
+        if (p == ContenidoMetadata.PoliticaFit.FIRSTFIT) {
+            return false;
         }
-        return mejorOffset;
-    }
-
-    int buscarWorstFit(int tamanoNecesario) throws ArchivoException {
-        int actual = meta.getCabeza();
-        int mejorOffset = -1;
-        int mejorTam = -1;
-        int limite = limiteIteraciones();
-        int pasos = 0;
-        while (actual != -1) {
-            if (++pasos > limite) {
-                throw new ArchivoException("Avail list corrupta: ciclo detectado.");
-            }
-            int tamActual = leerTamano(actual);
-            if (cabe(tamActual, tamanoNecesario) && tamActual > mejorTam) {
-                mejorOffset = actual;
-                mejorTam = tamActual;
-            }
-            actual = leerSiguiente(actual);
-
+        ArrayList<int[]> actual = listarHuecos();
+        ArrayList<int[]> ordenada = new ArrayList<>(actual);
+        if (p == ContenidoMetadata.PoliticaFit.BESTFIT) {
+            ordenada.sort((x, y) -> Integer.compare(x[1], y[1]));
+        } else {
+            ordenada.sort((x, y) -> Integer.compare(y[1], x[1]));
         }
-        return mejorOffset;
+        boolean igual = true;
+        for (int i = 0; i < actual.size(); i++) {
+            if (actual.get(i)[0] != ordenada.get(i)[0]) {
+                igual = false;
+                break;
+            }
+        }
+        if (igual) {
+            return false;
+        }
+        for (int i = 0; i < ordenada.size(); i++) {
+            int off = ordenada.get(i)[0];
+            escribirAnterior(off, i == 0 ? -1 : ordenada.get(i - 1)[0]);
+            escribirSiguiente(off, i == ordenada.size() - 1 ? -1 : ordenada.get(i + 1)[0]);
+        }
+        meta.setCabeza(ordenada.get(0)[0]);
+        return true;
     }
 
     private boolean cabe(int tam, int necesario) {
@@ -287,17 +297,19 @@ public class AvailList {
     public int contarHuecos() throws ArchivoException {
         return listarHuecos().size();
     }
-    public double porcentajeFragmentacion() throws ArchivoException{
-        try{
+
+    public double porcentajeFragmentacion() throws ArchivoException {
+        try {
             long datos = raf.length() - ContenidoMetadata.INICIO_DATOS;
             if (datos <= 0) {
                 return 0;
             }
             return meta.getByteLibres() * 100.0 / datos;
-        }catch (java.io.IOException e) {
+        } catch (java.io.IOException e) {
             throw new ArchivoException("No se pudo leer el tamaño del archivo: " + e.getMessage());
         }
     }
+
     public void reiniciar() {
         meta.setCabeza(-1);
         meta.setByteLibres(0);

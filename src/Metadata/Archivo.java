@@ -76,6 +76,7 @@ public class Archivo {
         ContenidoMetadata m = ContenidoMetadata.cargar(archivoDat.toPath());
         Archivo a = new Archivo(dir, base, m, false);
         a.cargarIndices();
+        a.reordenarAvailList();
         return a;
     }
 
@@ -734,7 +735,6 @@ public class Archivo {
         for (int[] h : huecos) {
             total += h[1];
         }
-        huecos.sort((a, b) -> Integer.compare(b[1], a[1])); //Ordena la lista por tamaño de mayor a menor
         StringBuilder sb = new StringBuilder();//Constructor para evitar crear muchos Strings
         sb.append("Política de ubicación: ").append(metadata.getPoliticaFit());//muesta la politica
         sb.append("\nSlots disponibles: ").append(huecos.size()); //Muestra la cantidad de huecos
@@ -743,14 +743,18 @@ public class Archivo {
         if (huecos.isEmpty()) {
             sb.append("\n\nNo hay huecos disponibles.");
         } else {
-            sb.append("\n\nSlots más grandes:");
+            sb.append("\n\nPrimeros slots (orden real de la lista):");
             for (int i = 0; i < Math.min(5, huecos.size()); i++) {
                 sb.append("\n  ").append(i + 1).append(". offset ").append(huecos.get(i)[0])
-                        .append(" - ").append(huecos.get(i)[1]).append(" bytes");
+                  .append(" - ").append(huecos.get(i)[1]).append(" bytes");
             }
-            int[] menor = huecos.get(huecos.size() - 1); //el ultimo elemento es el hueco ams pequeño
-            sb.append("\n\nSlot más pequeño:\n  offset ").append(menor[0])
-                    .append(" - ").append(menor[1]).append(" bytes");
+            int[] mayor = huecos.get(0), menor = huecos.get(0);
+            for (int[] h : huecos) {
+                if (h[1] > mayor[1]) mayor = h;
+                if (h[1] < menor[1]) menor = h;
+            }
+            sb.append("\n\nSlot más grande:\n  offset ").append(mayor[0]).append(" - ").append(mayor[1]).append(" bytes");
+            sb.append("\n\nSlot más pequeño:\n  offset ").append(menor[0]).append(" - ").append(menor[1]).append(" bytes");
         }
         return sb.toString(); //convierte el sb en un string. 
     }
@@ -1266,5 +1270,29 @@ public class Archivo {
 
     private File rutaIndice(Indice indice) {
         return carpeta.resolve(indice.getNombreArchivo()).toFile();
+    }
+
+    private void reordenarAvailList() throws ArchivoException {
+        if (!Files.exists(rutaDat())) {
+            return;
+        }
+        boolean cambio;
+        try (RandomAccessFile raf = abrirDat("rw")) {
+            cambio = new AvailList(raf, metadata).reordenar();
+        } catch (IOException e) {
+            throw new ArchivoException("Error de disco al reordenar el avail list: " + e.getMessage());
+        }
+        if (cambio) {
+            persistirEncabezado();
+        }
+    }
+
+    public void cambiarPoliticaFit(ContenidoMetadata.PoliticaFit nueva) throws ArchivoException {
+        metadata.setPoliticaFit(nueva);
+        reordenarAvailList();
+        if (Files.exists(rutaDat())) {
+            persistirEncabezado();
+        }
+        marcarCambios();
     }
 }

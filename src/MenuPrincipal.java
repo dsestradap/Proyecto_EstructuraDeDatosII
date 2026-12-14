@@ -2081,8 +2081,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
 
-        m.setPoliticaFit(nueva);
-        archivo.marcarCambios();
+                try {
+            archivo.cambiarPoliticaFit(nueva);
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuArchivo, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Política cambiada a " + nueva);
     }//GEN-LAST:event_buttonPoliticaFitActionPerformed
 
