@@ -1629,7 +1629,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 }catch (Exception e){
                 }
                 cajas[i] = (JTextField) dateChooser.getDateEditor().getUiComponent();
-                panel.add(dateChooser);
+                panel.add(dateChooser); //anadir calendario
             }else{
                 cajas[i] = new JTextField(inicial, 20);
                 panel.add(cajas[i]);
