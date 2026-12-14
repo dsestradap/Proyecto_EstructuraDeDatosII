@@ -207,10 +207,10 @@ public class ContenidoMetadata {
         if (campo == llavePrimaria && (tipoNuevo == Campo.Tipo.BOOLEANO || tipoNuevo == Campo.Tipo.ENUM)) {
             return "Error. Este campo es la llave primaria, y la llave primaria no puede ser " + tipoNuevo.name().toLowerCase();
         }
-        
+
         if (getLlaveForaneaPorCampo(campo) != null) {
-          return "Error. No se puede cambiar el tipo de un campo que es llave foránea.";
-      }
+            return "Error. No se puede cambiar el tipo de un campo que es llave foránea.";
+        }
 
         campo.setTipo(tipoNuevo);
         campo.setLongitudMaxima(longitudNueva);
@@ -435,24 +435,24 @@ public class ContenidoMetadata {
                 }
             }
 
+            if (raf.getFilePointer() < PREFIJO + largo) {
+                int nfk = raf.readUnsignedShort();
+                for (int i = 0; i < nfk; i++) {
+                    String nombreLocal = raf.readUTF();
+                    String archivoRef = raf.readUTF();
+                    String campoRef = raf.readUTF();
+                    Campo campoLocal = m.buscarCampo(nombreLocal);
+                    if (campoLocal == null) {
+                        throw new ArchivoException("Metadata dañada, llave foránea sobre campo inexistente.");
+                    }
+                    m.llavesForaneas.add(new LlaveForanea(campoLocal, archivoRef, campoRef));
+                }
+            }
+            
             if (raf.getFilePointer() != PREFIJO + largo) {
                 throw new ArchivoException("Metadata dañada (longitud no coincide).");
             }
-            
-            if (raf.getFilePointer() < PREFIJO + largo) {
-             int nfk = raf.readUnsignedShort();
-             for (int i = 0; i < nfk; i++) {
-                 String nombreLocal = raf.readUTF();
-                 String archivoRef = raf.readUTF();
-                 String campoRef = raf.readUTF();
-                 Campo campoLocal = m.buscarCampo(nombreLocal);
-                 if (campoLocal == null) {
-                     throw new ArchivoException("Metadata dañada, llave foránea sobre campo inexistente.");
-                 }
-                 m.llavesForaneas.add(new LlaveForanea(campoLocal, archivoRef, campoRef));
-             }
-         }
-            
+
         } catch (java.io.EOFException e) {
             throw new ArchivoException("Metadata dañada o incompleta.");
         } catch (java.io.UTFDataFormatException e) {
@@ -678,7 +678,6 @@ public class ContenidoMetadata {
         }
         crearIndice(llavePrimaria, ORDEN_DEFECTO);
     }
-    
 
     public ArrayList<Indice> getIndices() {
         return indices;
@@ -737,11 +736,11 @@ public class ContenidoMetadata {
     public void setRegistrosEliminados(long registrosEliminados) {
         this.registrosEliminados = registrosEliminados;
     }
-    
+
     public long getRegistrosEliminados() {
         return registrosEliminados;
     }
-    
+
     public ArrayList<LlaveForanea> getLlavesForaneas() {
         return llavesForaneas;
     }
@@ -754,5 +753,5 @@ public class ContenidoMetadata {
         }
         return null;
     }
-    
+
 }//contenido metadata class

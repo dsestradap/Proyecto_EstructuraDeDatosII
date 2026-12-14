@@ -1,5 +1,3 @@
-
-
 package Metadata;
 
 public class Indice {

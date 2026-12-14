@@ -2114,7 +2114,15 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_buttonVisualizarArbolBActionPerformed
 
     private void buttonVisualizarAvailListActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarAvailListActionPerformed
-        // TODO add your handling code here:
+        if (archivo == null) {
+            return;
+        }
+        try {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, archivo.obtenerResumenAvailList(),
+                    "Avail List", JOptionPane.INFORMATION_MESSAGE);
+        } catch (ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_buttonVisualizarAvailListActionPerformed
 
     private void comboBoxCampoBaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxCampoBaseActionPerformed

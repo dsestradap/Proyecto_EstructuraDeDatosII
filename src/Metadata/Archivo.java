@@ -102,7 +102,6 @@ public class Archivo {
         cambios = false;
     }
 
-
     private ArbolB crearArbolVacio(Indice indice) throws ArchivoException {
         ArbolB arbol = new ArbolB(indice.getOrdenArbol(), indice.getCampo().getTipo());
         if (!arbol.isValido()) {
@@ -195,11 +194,11 @@ public class Archivo {
         metadata.registrosActivos++;
         return ubicacion[0];
     }
-    
+
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
-         throws ArchivoException, IOException {
-     return introducirEn(raf, avail, valores, new HashMap<>());
- }
+            throws ArchivoException, IOException {
+        return introducirEn(raf, avail, valores, new HashMap<>());
+    }
 
     public Busqueda buscarPorCampo(Campo campo, String valor) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
@@ -256,12 +255,12 @@ public class Archivo {
                 }
             }
         }
-        
+
         if (!v[ipk].equals(actuales[ipk])) {
             verificarSinReferenciasExternas(actuales[ipk]);
         }
         validarLlavesForaneas(v, new HashMap<>());
-        
+
         borrarRegistro(offset);
         try {
             introducirRegistro(v);
@@ -566,7 +565,7 @@ public class Archivo {
         p.nodosVisitados = nodos[0];
         return p;
     }
-    
+
     public Archivo generarArchivoCruce(Archivo otro, Campo propio, Campo ajeno,
             boolean incluirSinCoincidencia, File carpetaDestino, String nombreNuevo) throws ArchivoException {
         String err = validarCruce(otro, propio, ajeno);
@@ -717,7 +716,45 @@ public class Archivo {
                 + "\nTamaño de encabezado: " + tamEncabezado + " bytes"
                 + "\nTamaño total en disco: " + tamArchivo + " bytes";
     }
-    
+
+    public String obtenerResumenAvailList() throws ArchivoException {
+        if (!Files.exists(rutaDat())) {
+            throw new ArchivoException("El archivo de datod todavia no existe.");
+        }
+        ArrayList<int[]> huecos;
+        double fragmentacion;
+        try (RandomAccessFile raf = abrirDat("r")) {
+            AvailList avail = new AvailList(raf, metadata);
+            huecos = avail.listarHuecos();
+            fragmentacion = avail.porcentajeFragmentacion();
+        } catch (IOException e) {
+            throw new ArchivoException("Error de disco al leer el avail list: " + e.getMessage());
+        }
+        long total = 0;
+        for (int[] h : huecos) {
+            total += h[1];
+        }
+        huecos.sort((a, b) -> Integer.compare(b[1], a[1])); //Ordena la lista por tamaño de mayor a menor
+        StringBuilder sb = new StringBuilder();//Constructor para evitar crear muchos Strings
+        sb.append("Política de ubicación: ").append(metadata.getPoliticaFit());//muesta la politica
+        sb.append("\nSlots disponibles: ").append(huecos.size()); //Muestra la cantidad de huecos
+        sb.append("\nEspacio libre total: ").append(total).append(" bytes"); //Muestra la suma calculada
+        sb.append(String.format("\nFragmentación: %.2f %%", fragmentacion)); //%.2f se usa para imprimir el numero con 2 decimales
+        if (huecos.isEmpty()) {
+            sb.append("\n\nNo hay huecos disponibles.");
+        } else {
+            sb.append("\n\nSlots más grandes:");
+            for (int i = 0; i < Math.min(5, huecos.size()); i++) {
+                sb.append("\n  ").append(i + 1).append(". offset ").append(huecos.get(i)[0])
+                        .append(" - ").append(huecos.get(i)[1]).append(" bytes");
+            }
+            int[] menor = huecos.get(huecos.size() - 1); //el ultimo elemento es el hueco ams pequeño
+            sb.append("\n\nSlot más pequeño:\n  offset ").append(menor[0])
+                    .append(" - ").append(menor[1]).append(" bytes");
+        }
+        return sb.toString(); //convierte el sb en un string. 
+    }
+
     public String validarCruce(Archivo otro, Campo propio, Campo ajeno) {
         if (otro == null || propio == null || ajeno == null) {
             return "Seleccione el archivo y el campo de cada lado.";
@@ -1005,7 +1042,7 @@ public class Archivo {
             getArbol(indice).guardar(rutaIndice(indice));
         }
     }
-    
+
     public void declararLlaveForanea(Campo campoLocal, File archivoReferenciadoDat) throws ArchivoException {
         if (campoLocal == null || !metadata.getCampos().contains(campoLocal)) {
             throw new ArchivoException("El campo seleccionado no pertenece a este archivo.");
@@ -1079,7 +1116,7 @@ public class Archivo {
             persistirEncabezado();
         }
     }
-    
+
     private void validarLlavesForaneas(String[] valores, HashMap<String, Archivo> cacheRef) throws ArchivoException {
         if (metadata.getLlavesForaneas().isEmpty()) {
             return;
@@ -1206,8 +1243,7 @@ public class Archivo {
             }
         }
     }
-    
-    
+
     public ContenidoMetadata getMetadata() {
         return metadata;
     }

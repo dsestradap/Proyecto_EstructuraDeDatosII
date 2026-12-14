@@ -1,13 +1,5 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Metadata;
 
-/**
- *
- * @author mache
- */
 public class LlaveForanea {
     private final Campo campoLocal;
     private final String archivoReferenciado; // Nombre base del .dat padre (ej. "Vuelos")
