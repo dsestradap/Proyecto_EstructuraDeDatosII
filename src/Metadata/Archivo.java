@@ -1295,4 +1295,295 @@ public class Archivo {
         }
         marcarCambios();
     }
+    
+    public int exportarCompletoExcel(File destino) throws ArchivoException {
+        // Lee todos los registros activos desde el .dat (saltando huecos borrados)
+        java.util.List<String[]> filas = recolectarTodosLosRegistros();
+
+        // Extrae los nombres de las columnas definidas en la metadata
+        java.util.List<String> encabezados = new ArrayList<>();
+        for (Campo c : metadata.getCampos()) {
+            encabezados.add(c.getNombre());
+        }
+
+        // Escribe los encabezados y las filas en formato CSV
+        escribirCsv(destino, encabezados, filas);
+        return filas.size();
+    }
+
+    /**
+     * Exporta todos los registros activos del archivo abierto a un arreglo de
+     * objetos JSON.
+     */
+    public int exportarCompletoJSON(File destino) throws ArchivoException {
+        java.util.List<String[]> filas = recolectarTodosLosRegistros();
+
+        // Obtiene tanto nombres como tipos de dato para formatear números/booleanos sin comillas en JSON
+        java.util.List<String> encabezados = new ArrayList<>();
+        java.util.List<Campo.Tipo> tipos = new ArrayList<>();
+        for (Campo c : metadata.getCampos()) {
+            encabezados.add(c.getNombre());
+            tipos.add(c.getTipo());
+        }
+
+        escribirJson(destino, encabezados, tipos, filas);
+        return filas.size();
+    }
+
+    /**
+     * Exporta a CSV todas las filas obtenidas previamente en una búsqueda.
+     */
+    public int exportarBusquedaExcel(File destino, java.util.List<String[]> filasBusqueda) throws ArchivoException {
+        java.util.List<String> encabezados = new ArrayList<>();
+        for (Campo c : metadata.getCampos()) {
+            encabezados.add(c.getNombre());
+        }
+        escribirCsv(destino, encabezados, filasBusqueda);
+        return filasBusqueda.size();
+    }
+
+    /**
+     * Exporta a JSON todas las filas obtenidas previamente en una búsqueda.
+     */
+    public int exportarBusquedaJSON(File destino, java.util.List<String[]> filasBusqueda) throws ArchivoException {
+        java.util.List<String> encabezados = new ArrayList<>();
+        java.util.List<Campo.Tipo> tipos = new ArrayList<>();
+        for (Campo c : metadata.getCampos()) {
+            encabezados.add(c.getNombre());
+            tipos.add(c.getTipo());
+        }
+        escribirJson(destino, encabezados, tipos, filasBusqueda);
+        return filasBusqueda.size();
+    }
+
+    /**
+     * Ejecuta el cruce completo entre este archivo y 'otro', exportando el
+     * resultado a CSV.
+     */
+    public int exportarCruceExcel(File destino, Archivo otro, Campo propio, Campo ajeno,
+            boolean incluirSinCoincidencia) throws ArchivoException {
+        java.util.List<String> encabezados = new ArrayList<>();
+        java.util.List<Campo.Tipo> tipos = new ArrayList<>();
+
+        // Combina las columnas de ambos archivos (renombrando duplicados)
+        construirEsquemaCruce(otro, encabezados, tipos);
+        // Recorre todas las páginas del cruce para no exportar solo las filas visibles en pantalla
+        java.util.List<String[]> filas = recolectarTodasLasFilasCruce(otro, propio, ajeno, incluirSinCoincidencia);
+
+        escribirCsv(destino, encabezados, filas);
+        return filas.size();
+    }
+
+    /**
+     * Ejecuta el cruce completo entre este archivo y 'otro', exportando el
+     * resultado a JSON.
+     */
+    public int exportarCruceJSON(File destino, Archivo otro, Campo propio, Campo ajeno,
+            boolean incluirSinCoincidencia) throws ArchivoException {
+        java.util.List<String> encabezados = new ArrayList<>();
+        java.util.List<Campo.Tipo> tipos = new ArrayList<>();
+
+        construirEsquemaCruce(otro, encabezados, tipos);
+        java.util.List<String[]> filas = recolectarTodasLasFilasCruce(otro, propio, ajeno, incluirSinCoincidencia);
+
+        escribirJson(destino, encabezados, tipos, filas);
+        return filas.size();
+    }
+    
+    private java.util.List<String[]> recolectarTodosLosRegistros() throws ArchivoException {
+        java.util.List<String[]> filas = new ArrayList<>();
+        if (!Files.exists(rutaDat())) {
+            return filas;
+        }
+        try (RandomAccessFile raf = abrirDat("r")) {
+            escanear(raf, ContenidoMetadata.INICIO_DATOS, (off, v) -> {
+                filas.add(v);
+                return true; // Continúa escaneando hasta el final del archivo
+            });
+        } catch (IOException e) {
+            throw new ArchivoException("Error al leer registros para exportar: " + e.getMessage());
+        }
+        return filas;
+    }
+    
+    private java.util.List<String[]> recolectarTodasLasFilasCruce(Archivo otro, Campo propio, Campo ajeno,
+            boolean incluirSinCoincidencia) throws ArchivoException {
+        java.util.List<String[]> filas = new ArrayList<>();
+        long cursor = ContenidoMetadata.INICIO_DATOS;
+        while (cursor >= 0) {
+            Pagina pag = cruzarPagina(otro, propio, ajeno, incluirSinCoincidencia, cursor, 500);
+            filas.addAll(pag.filas);
+            cursor = pag.siguiente; // -1 cuando ya no quedan más registros por cruzar
+        }
+        return filas;
+    }
+    
+    private void construirEsquemaCruce(Archivo otro, java.util.List<String> encabezados,
+            java.util.List<Campo.Tipo> tipos) {
+        java.util.Set<String> usados = new java.util.HashSet<>();
+
+        // 1. Agrega primero los campos del archivo base
+        for (Campo c : metadata.getCampos()) {
+            encabezados.add(c.getNombre());
+            tipos.add(c.getTipo());
+            usados.add(c.getNombre().toLowerCase());
+        }
+
+        // 2. Agrega los campos del archivo ajeno evitando nombres repetidos
+        String sufijo = otro.metadata.getNombreArchivo();
+        for (Campo c : otro.metadata.getCampos()) {
+            String nombre = c.getNombre();
+            if (usados.contains(nombre.toLowerCase())) {
+                nombre = nombre + "_" + sufijo;
+            }
+            encabezados.add(nombre);
+            tipos.add(c.getTipo());
+            usados.add(nombre.toLowerCase());
+        }
+    }
+    
+    private static void escribirCsv(File destino, java.util.List<String> encabezados,
+            java.util.List<String[]> filas) throws ArchivoException {
+        try (java.io.BufferedWriter bw = Files.newBufferedWriter(
+                destino.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+
+            // Escribe el Byte Order Mark (BOM) UTF-8 al inicio para que Excel reconozca tildes y 'ñ'
+            bw.write('\uFEFF');
+
+            // Primera línea: nombres de las columnas separados por coma
+            for (int c = 0; c < encabezados.size(); c++) {
+                if (c > 0) {
+                    bw.write(",");
+                }
+                bw.write(escaparCsv(encabezados.get(c)));
+            }
+            bw.newLine();
+
+            // Resto de líneas: una fila por cada registro
+            for (String[] fila : filas) {
+                for (int c = 0; c < encabezados.size(); c++) {
+                    if (c > 0) {
+                        bw.write(",");
+                    }
+                    String val = (c < fila.length && fila[c] != null) ? fila[c].trim() : "";
+                    bw.write(escaparCsv(val));
+                }
+                bw.newLine();
+            }
+        } catch (IOException e) {
+            throw new ArchivoException("No se pudo escribir el archivo CSV: " + e.getMessage());
+        }
+    }
+    
+    private static String escaparCsv(String val) {
+        if (val == null) {
+            return "";
+        }
+        if (val.contains(",") || val.contains("\"") || val.contains("\n") || val.contains("\r")) {
+            return "\"" + val.replace("\"", "\"\"") + "\"";
+        }
+        return val;
+    }
+    
+    private static void escribirJson(File destino, java.util.List<String> encabezados,
+            java.util.List<Campo.Tipo> tipos, java.util.List<String[]> filas) throws ArchivoException {
+        try (java.io.BufferedWriter bw = Files.newBufferedWriter(
+                destino.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+            bw.write("[\n");
+            for (int r = 0; r < filas.size(); r++) {
+                String[] fila = filas.get(r);
+                bw.write("  {\n");
+                for (int c = 0; c < encabezados.size(); c++) {
+                    String val = (c < fila.length && fila[c] != null) ? fila[c].trim() : "";
+                    Campo.Tipo tipo = tipos.get(c);
+
+                    // Escribe el par "clave": valor respetando el tipo de dato
+                    bw.write("    \"" + escaparJson(encabezados.get(c)) + "\": " + formatearValorJson(val, tipo));
+                    if (c < encabezados.size() - 1) {
+                        bw.write(",");
+                    }
+                    bw.write("\n");
+                }
+                // Agrega coma entre objetos excepto en el último registro
+                bw.write(r < filas.size() - 1 ? "  },\n" : "  }\n");
+            }
+            bw.write("]\n");
+        } catch (IOException e) {
+            throw new ArchivoException("No se pudo escribir el archivo JSON: " + e.getMessage());
+        }
+    }
+    
+    private static String formatearValorJson(String val, Campo.Tipo tipo) {
+        if (val.isEmpty()) {
+            return "null";
+        }
+        String t = tipo.name();
+        if (t.equals("ENTERO") || t.equals("DECIMAL") || t.equals("REAL") || t.equals("FLOTANTE")) {
+            try {
+                Double.parseDouble(val);
+                return val;
+            } catch (NumberFormatException ignored) {
+            }
+        } else if (t.equals("BOOLEANO")) {
+            if (val.equalsIgnoreCase("true") || val.equals("1") || val.equalsIgnoreCase("si") || val.equalsIgnoreCase("sí")) {
+                return "true";
+            }
+            if (val.equalsIgnoreCase("false") || val.equals("0") || val.equalsIgnoreCase("no")) {
+                return "false";
+            }
+        }
+        return "\"" + escaparJson(val) + "\"";
+    }
+    
+    private static String escaparJson(String s) {
+        StringBuilder sb = new StringBuilder(s.length() + 8);
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            switch (ch) {
+                case '"':
+                    sb.append("\\\"");
+                    break;
+                case '\\':
+                    sb.append("\\\\");
+                    break;
+                case '\b':
+                    sb.append("\\b");
+                    break;
+                case '\f':
+                    sb.append("\\f");
+                    break;
+                case '\n':
+                    sb.append("\\n");
+                    break;
+                case '\r':
+                    sb.append("\\r");
+                    break;
+                case '\t':
+                    sb.append("\\t");
+                    break;
+                default:
+                    if (ch < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) ch));
+                    } else {
+                        sb.append(ch);
+                    }
+            }
+        }
+        return sb.toString();
+    }
+    
+    public java.util.List<String[]> leerRegistrosPorOffsets(java.util.List<Integer> offsets) throws ArchivoException {
+        java.util.List<String[]> filas = new ArrayList<>();
+        if (offsets == null || offsets.isEmpty() || !Files.exists(rutaDat())) {
+            return filas;
+        }
+        try (RandomAccessFile raf = abrirDat("r")) {
+            for (int off : offsets) {
+                filas.add(leerEn(raf, off));
+            }
+        } catch (IOException e) {
+            throw new ArchivoException("Error al leer los resultados de búsqueda: " + e.getMessage());
+        }
+        return filas;
+    }
 }

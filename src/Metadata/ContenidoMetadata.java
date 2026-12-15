@@ -6,6 +6,14 @@ import java.util.ArrayList;
 
 public class ContenidoMetadata {
 
+    //atributos de contenido metadata
+    /* firma, nombreArchivo, version, tamanio de encabezado en bytes,
+    posicion de donde inician los datos en bytes, prefijo de los primeros 10
+    bytes fijos, cabeza de avail list, tamanio minimo que puede tener un hueco
+    lista de campos del archivo, campo llave primaria, lista de campos indexados,
+    lista de llavesForaneas, orden defecto del arbol
+    */
+    
     static final byte[] FIRMA = {'M', 'D', 'B', 'M'};
     String nombreArchivo = "";
     static final int VERSION_ACTUAL = 2;
@@ -21,7 +29,12 @@ public class ContenidoMetadata {
     ArrayList<LlaveForanea> llavesForaneas = new ArrayList<>();
     public static final int ORDEN_DEFECTO = 6;
 
-    //llaves foraneas
+    /*
+    tipo de politica para el avail list, contadores de activos,
+    eliminados, bytes libres, lista de indices por borrar (cola pendiente 
+    con los nombres de los archivos .idx de los indices eliminados en el programa
+    para eliminarlos del disco al guardar la metadata)
+    */
     public enum PoliticaFit {
         FIRSTFIT, BESTFIT, WORSTFIT
     };
@@ -38,6 +51,7 @@ public class ContenidoMetadata {
         this.nombreArchivo = nombreArchivo;
     }
 
+    //validacion del nombre del campo sin caracteres invalidos, o que un campo con ese nombre exista
     private String validarNombre(String nombre, Campo campoNuevo) {
         if (nombre == null || nombre.isBlank() || nombre.isEmpty()) {
             return "Error. El nombre no puede estar vacio.";
@@ -53,7 +67,9 @@ public class ContenidoMetadata {
         return "";
     }
 
+    //metodo para agregarCampo
     public String agregarCampo(Campo campoNuevo, boolean esLlavePrimaria) {
+        //valida que no se pueda agregar campos si ya hay registros activos
         if (registrosActivos > 0) {
             return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
         }
@@ -66,7 +82,7 @@ public class ContenidoMetadata {
             return "Error. Ingrese un tipo de dato";
         }
         if (campoNuevo.getTipo() == Campo.Tipo.TEXTO) {
-            //65535 es el numero mas grande que sabe en 16 bits
+            //65535 es el numero mas grande que cabe en 16 bits
             if (campoNuevo.getLongitudMaxima() < 1 || campoNuevo.getLongitudMaxima() > 65535) {
                 return "Error. Ingrese una longitud valida.";
             }
@@ -113,6 +129,7 @@ public class ContenidoMetadata {
         return "Campo agregado correctamente.";
     }
 
+    //metodo de renombrar campo con mismas validaciones
     public String renombrarCampo(Campo campo, String nombreNuevo) {
         if (registrosActivos > 0) {
             return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
@@ -137,11 +154,11 @@ public class ContenidoMetadata {
             }
         }
 
-        //indexes y llaves
         campo.setNombre(nombreNuevo);
         return "Campo renombrado correctamente.";
     }
 
+    //metodo de reducir la longitud de un campo texto 
     public String reducirLongitud(Campo campo, int longitudNueva) {
         if (registrosActivos > 0) {
             return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
@@ -161,11 +178,11 @@ public class ContenidoMetadata {
         if (longitudNueva >= campo.getLongitudMaxima()) {
             return "Error. La longitud nueva debe ser menor que la actual (" + campo.getLongitudMaxima() + ").";
         }
-        //registros activos
         campo.setLongitudMaxima(longitudNueva);
         return "Longitud reducida correctamente.";
     }
 
+    //metodo de cambiar el tipo de un campo a otro
     public String cambiarTipo(Campo campo, Campo.Tipo tipoNuevo, int longitudNueva, ArrayList<String> opciones) {
         if (registrosActivos > 0) {
             return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
@@ -218,6 +235,7 @@ public class ContenidoMetadata {
         return "Tipo cambiado correctamente.";
     }
 
+    //metodo de borrar campos junto con sus indices y si es llave foranea
     public String borrarCampo(Campo campoBorrar) {
         if (registrosActivos > 0) {
             return "Error. No se pueden agregar ni modificar campos cuando ya existen registros en el archivo.";
@@ -228,7 +246,6 @@ public class ContenidoMetadata {
         if (campoBorrar == llavePrimaria) {
             return "Error. No se puede borrar la llave primaria.";
         }
-        //validacion fk
         Indice indice = getIndicePorCampo(campoBorrar);
         if (indice != null) {
             indices.remove(indice);
@@ -244,6 +261,7 @@ public class ContenidoMetadata {
         return "Campo borrado correctamente.";
     }
 
+    //calcula el tamanio en bytes de un string
     private static int tamanioUTF(String s) {
         int n = 2;
         for (int i = 0; i < s.length(); i++) {
@@ -259,6 +277,7 @@ public class ContenidoMetadata {
         return n;
     }
 
+    //calcula el tamanio en bytes de la metadata existente
     private int tamMetadata() {
         int t = PREFIJO;
         t += tamanioUTF(nombreArchivo) + tamanioUTF(politicaFit.name());
@@ -287,6 +306,7 @@ public class ContenidoMetadata {
         return t;
     }
 
+    //metodo de guardar el encabezado con randomaccessfile
     public void guardar(Path ruta) throws ArchivoException {
         String error = validar();
         if (!error.isEmpty()) {
@@ -297,6 +317,9 @@ public class ContenidoMetadata {
             throw new ArchivoException("La metadata es demasiado grande para el encabezado (" + TAM_ENCABEZADO + " bytes).");
         }
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "rw")) {
+            /*hace que el file al momento de guardarlo por primera vez, sea del tam del encabezado
+            pues no tiene registros ingresados aun, solo la metadata
+            */
             if (raf.length() < TAM_ENCABEZADO) {
                 raf.setLength(TAM_ENCABEZADO);
             }
@@ -338,7 +361,11 @@ public class ContenidoMetadata {
                 raf.writeUTF(fk.getArchivoReferenciado());
                 raf.writeUTF(fk.getCampoReferenciado());
             }
-
+            /*
+            escribe lo restante del tamanio del encabezado no utilizado con ceros,
+            y fuerza la escritura en el disco, getFilePointer obtiene la posicion exacta
+            en bytes (offset), usada para calcular la longitud real del metadata
+            */
             long fin = raf.getFilePointer();
             byte[] ceros = new byte[(int) (TAM_ENCABEZADO - fin)];
             raf.write(ceros);
@@ -350,6 +377,7 @@ public class ContenidoMetadata {
         }
     }
 
+    //metodo de cargar encabezado con el randomaccessfile
     public static ContenidoMetadata cargar(Path ruta) throws ArchivoException {
         ContenidoMetadata m = new ContenidoMetadata();
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(ruta.toFile(), "r")) {
@@ -434,7 +462,10 @@ public class ContenidoMetadata {
                     m.llavePrimaria = c;
                 }
             }
-
+            /*
+            comprueba que el offset no ha llegado el byte final de la declaracion
+            del metadata, 10 bytes fijos + largo de todo lo demas
+            */
             if (raf.getFilePointer() < PREFIJO + largo) {
                 int nfk = raf.readUnsignedShort();
                 for (int i = 0; i < nfk; i++) {
@@ -469,6 +500,7 @@ public class ContenidoMetadata {
         return m;
     }
 
+    //metodo general de validaciones 
     public String validar() {
         if (nombreArchivo == null || nombreArchivo.isEmpty()) {
             return "El archivo no tiene nombre.";
@@ -554,6 +586,7 @@ public class ContenidoMetadata {
         return "";
     }
 
+    //metodo de validar las opciones del enum
     private String validarOpcionesEnum(ArrayList<String> opciones) {
         if (opciones == null || opciones.size() < 2) {
             return "Error. Un campo Enum necesita al menos dos opcion.";
@@ -569,6 +602,7 @@ public class ContenidoMetadata {
         return "";
     }
 
+    //metodo que genera el nombre del archivo indice dependiendo el campo
     String nombreArchivoIndice(String campo) {
         String seguro = campo.replaceAll("[^A-Za-z0-9_]", "_");
         String base = nombreArchivo + "_" + seguro;
@@ -580,6 +614,7 @@ public class ContenidoMetadata {
         return nombre;
     }
 
+    //valida si existe un archivo indice 
     private boolean existeArchivoIndice(String nombre) {
         for (Indice ix : indices) {
             if (ix.nombreArchivo.equalsIgnoreCase(nombre)) {
@@ -589,6 +624,7 @@ public class ContenidoMetadata {
         return false;
     }
 
+    //valida el cambio de orden del indice 
     public String cambiarOrdenIndice(Campo campo, int ordenNuevo) {
         if (campo == null || !campos.contains(campo)) {
             return "Error. Este campo no existe.";
@@ -621,6 +657,8 @@ public class ContenidoMetadata {
         return nombreArchivo;
     }
 
+    
+    //metodo de conseguir el indice de un campo 
     public Indice getIndicePorCampo(Campo campo) {
         for (int i = 0; i < indices.size(); i++) {
             if (indices.get(i).getCampo() == campo) {
@@ -630,6 +668,7 @@ public class ContenidoMetadata {
         return null;
     }
 
+    //metodo de buscar un campo
     public Campo buscarCampo(String nombre) {
         for (int i = 0; i < campos.size(); i++) {
             if (campos.get(i).getNombre().equalsIgnoreCase(nombre)) {
@@ -639,6 +678,7 @@ public class ContenidoMetadata {
         return null;
     }
 
+    //metodo de crear un indice segun el orden del arbol, 
     public String crearIndice(Campo campo, int ordenArbol) {
         if (campo == null || !campos.contains(campo)) {
             return "Error. El campo no existe.";
@@ -659,6 +699,7 @@ public class ContenidoMetadata {
         return "Indice creado correctamente.";
     }
 
+    //metodo de borrar un indice
     public String borrarIndice(Indice indice) {
         if (indice == null || !indices.contains(indice)) {
             return "Error. El indice no existe.";
@@ -671,6 +712,7 @@ public class ContenidoMetadata {
         return "Indice eliminado correctamente";
     }
 
+    //metodo que crea un indice en la llave primaria
     public void indiceLlavePrimaria(Campo llavePrimaria) {
         Indice actual = getIndicePorCampo(llavePrimaria);
         if (actual != null) {
@@ -687,6 +729,7 @@ public class ContenidoMetadata {
         return indicesPorBorrar;
     }
 
+    //validacion del orden del arbol
     public static String validar(int orden) {
         if (orden < 4) {
             return "El orden debe ser al menos 4.";
