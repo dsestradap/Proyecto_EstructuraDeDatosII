@@ -92,7 +92,7 @@ public class Archivo {
 
     /*metodo que guarda el archivo .dat
     guarda lo que es la metadata y los indices, 
-    */
+     */
     public void guardar() throws ArchivoException {
         metadata.guardar(rutaDat());
         // limpia la cache arboles para descartar indices eliminados
@@ -174,7 +174,28 @@ public class Archivo {
                 arboles.put(indice, arbol);
             }
         }//for
+        verificarIndicesAlDia();
     }//cargar indices
+
+    //Si el indice de la llave primaria no tiene tantas llaves como registros acticos, los.idx
+    //quedan desfasados(se cerro sin guardar): se recontruye todos desde el .dat
+    private void verificarIndicesAlDia() throws ArchivoException {
+        Campo pk = metadata.getLlavePrimaria();
+        if (pk == null) {
+            return;
+        }
+        for (Indice indice : metadata.getIndices()) {
+            if (indice.getCampo().getNombre().equals(pk.getNombre())) {
+                ArbolB arbol = arboles.get(indice);
+                if (arbol != null && arbol.getRaiz().contarLlaves() != metadata.registrosActivos) {
+                    for (Indice ix : metadata.getIndices()) {
+                        reconstruirIndice(ix);
+                    }
+                }
+                return;
+            }
+        }
+    }
 
     //metodo para introducir el registro
     public void introducirRegistro(String[] valores) throws ArchivoException {
@@ -197,7 +218,7 @@ public class Archivo {
     un hueco segun la politica, o lo asigna al final de archivo
     3. escribe el registro en el offset calculado, registra la nueva llave 
     e incrementa el contador y devuelve el offset 
-    */
+     */
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores, HashMap<String, Archivo> cacheRef)
             throws ArchivoException, IOException {
         String error = validarValores(valores);
@@ -235,7 +256,7 @@ public class Archivo {
             throw new ArchivoException("Error de disco al buscar: " + e.getMessage());
         }
     }
-    
+
     //metodo para buscar por rango
     public Busqueda buscarPorRango(Campo campo, String desde, String hasta) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
@@ -260,7 +281,7 @@ public class Archivo {
     de ella, valida que si se cambian los datos de un registro donde tiene una llave 
     foranea de otro, valida que estos nuevos datos esten en el archivo "padre"
     borra primero el registro e introduce el nuevo
-    */
+     */
     public void modificarRegistro(int offset, String[] nuevos) throws ArchivoException {
         String[] actuales = leerRegistro(offset);
         String[] v = normalizar(nuevos);
@@ -362,8 +383,7 @@ public class Archivo {
             throw new ArchivoException("El archivo CSV no existe.");
         }
         ResumenCarga resumen = new ResumenCarga();
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(csv), StandardCharsets.UTF_8))) {
-            RandomAccessFile raf = abrirDat("rw");
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(csv), StandardCharsets.UTF_8)); RandomAccessFile raf = abrirDat("rw")) {
             ArrayList<String> encabezado = leerFilaCSV(br);
             if (encabezado == null) {
                 throw new ArchivoException("El CSV esta vacio");
@@ -461,7 +481,6 @@ public class Archivo {
         return campos;
     }
 
-    
     // metodo que conecta cada campo definido en la metadata con el campo del CSV,
     // sin importar el orden
     private int[] mapearColumnasCSV(ArrayList<String> encabezado) throws ArchivoException {
@@ -507,7 +526,7 @@ public class Archivo {
         }//for
         return v;
     }
-    
+
     public void crearIndice(Campo campo, int orden) throws ArchivoException {
         String msg = metadata.crearIndice(campo, orden);
         if (!ContenidoMetadata.esError(msg)) {
@@ -541,7 +560,7 @@ public class Archivo {
     /*
     metodo que realiza el cruce de forma paginada con otro archivo,
     por campo, usando el arbol b ajeno o de forma secuencial
-    */
+     */
     public Pagina cruzarPagina(Archivo otro, Campo propio, Campo ajeno, boolean incluirSinCoincidencia,
             long cursor, int max) throws ArchivoException {
         String err = validarCruce(otro, propio, ajeno);
@@ -801,12 +820,16 @@ public class Archivo {
             sb.append("\n\nPrimeros slots (orden real de la lista):");
             for (int i = 0; i < Math.min(5, huecos.size()); i++) {
                 sb.append("\n  ").append(i + 1).append(". offset ").append(huecos.get(i)[0])
-                  .append(" - ").append(huecos.get(i)[1]).append(" bytes");
+                        .append(" - ").append(huecos.get(i)[1]).append(" bytes");
             }
             int[] mayor = huecos.get(0), menor = huecos.get(0);
             for (int[] h : huecos) {
-                if (h[1] > mayor[1]) mayor = h;
-                if (h[1] < menor[1]) menor = h;
+                if (h[1] > mayor[1]) {
+                    mayor = h;
+                }
+                if (h[1] < menor[1]) {
+                    menor = h;
+                }
             }
             sb.append("\n\nSlot más grande:\n  offset ").append(mayor[0]).append(" - ").append(mayor[1]).append(" bytes");
             sb.append("\n\nSlot más pequeño:\n  offset ").append(menor[0]).append(" - ").append(menor[1]).append(" bytes");
@@ -884,7 +907,7 @@ public class Archivo {
         }
         return "";
     }
-    
+
     //metodo que comprueba si existen al menos un registro activo con campo que coincida
     // con el valor que se busca
     private boolean existeValorEn(RandomAccessFile raf, Campo campo, String valor) throws ArchivoException, IOException {
@@ -957,7 +980,7 @@ public class Archivo {
     /*
     metodo de "serializacion" de los valores del registro, que los pone como un arreglo
     de bytes, poniendo a cada campo la longitud de 2 bytes
-    */
+     */
     private byte[] codificar(String[] valores) throws ArchivoException {
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
         java.io.DataOutputStream out = new java.io.DataOutputStream(bos);
@@ -1396,7 +1419,7 @@ public class Archivo {
         }
         marcarCambios();
     }
-    
+
     public int exportarCompletoExcel(File destino) throws ArchivoException {
         // Lee todos los registros activos desde el .dat (saltando huecos borrados)
         java.util.List<String[]> filas = recolectarTodosLosRegistros();
@@ -1490,7 +1513,7 @@ public class Archivo {
         escribirJson(destino, encabezados, tipos, filas);
         return filas.size();
     }
-    
+
     private java.util.List<String[]> recolectarTodosLosRegistros() throws ArchivoException {
         java.util.List<String[]> filas = new ArrayList<>();
         if (!Files.exists(rutaDat())) {
@@ -1506,7 +1529,7 @@ public class Archivo {
         }
         return filas;
     }
-    
+
     private java.util.List<String[]> recolectarTodasLasFilasCruce(Archivo otro, Campo propio, Campo ajeno,
             boolean incluirSinCoincidencia) throws ArchivoException {
         java.util.List<String[]> filas = new ArrayList<>();
@@ -1518,7 +1541,7 @@ public class Archivo {
         }
         return filas;
     }
-    
+
     private void construirEsquemaCruce(Archivo otro, java.util.List<String> encabezados,
             java.util.List<Campo.Tipo> tipos) {
         java.util.Set<String> usados = new java.util.HashSet<>();
@@ -1542,7 +1565,7 @@ public class Archivo {
             usados.add(nombre.toLowerCase());
         }
     }
-    
+
     private static void escribirCsv(File destino, java.util.List<String> encabezados,
             java.util.List<String[]> filas) throws ArchivoException {
         try (java.io.BufferedWriter bw = Files.newBufferedWriter(
@@ -1575,7 +1598,7 @@ public class Archivo {
             throw new ArchivoException("No se pudo escribir el archivo CSV: " + e.getMessage());
         }
     }
-    
+
     private static String escaparCsv(String val) {
         if (val == null) {
             return "";
@@ -1585,7 +1608,7 @@ public class Archivo {
         }
         return val;
     }
-    
+
     private static void escribirJson(File destino, java.util.List<String> encabezados,
             java.util.List<Campo.Tipo> tipos, java.util.List<String[]> filas) throws ArchivoException {
         try (java.io.BufferedWriter bw = Files.newBufferedWriter(
@@ -1613,7 +1636,7 @@ public class Archivo {
             throw new ArchivoException("No se pudo escribir el archivo JSON: " + e.getMessage());
         }
     }
-    
+
     private static String formatearValorJson(String val, Campo.Tipo tipo) {
         if (val.isEmpty()) {
             return "null";
@@ -1635,7 +1658,7 @@ public class Archivo {
         }
         return "\"" + escaparJson(val) + "\"";
     }
-    
+
     private static String escaparJson(String s) {
         StringBuilder sb = new StringBuilder(s.length() + 8);
         for (int i = 0; i < s.length(); i++) {
@@ -1672,7 +1695,7 @@ public class Archivo {
         }
         return sb.toString();
     }
-    
+
     public java.util.List<String[]> leerRegistrosPorOffsets(java.util.List<Integer> offsets) throws ArchivoException {
         java.util.List<String[]> filas = new ArrayList<>();
         if (offsets == null || offsets.isEmpty() || !Files.exists(rutaDat())) {

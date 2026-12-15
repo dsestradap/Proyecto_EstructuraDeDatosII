@@ -130,7 +130,7 @@ public class AvailList {
         try {
             //Si el offset es negativo o la posicion de la marca cae fuera del archivo,
             //no hay ningun bloque ahi, asi que no puede ser hueco.
-            //esto cubre el cado de un bloque que termina al finald el archivo. 
+            //esto cubre el cado de un bloque que termina al final del archivo. 
             if (offset < 0 || offset + POS_MARCA >= raf.length()) {
                 return false;
             }
@@ -144,11 +144,13 @@ public class AvailList {
         }
     }
 
+    //Decide si un huevo NUEVO debe ir antes que uno EXISTENTE en la lista, segun la politica.
+    //Sirve para insertar la lista ordenada. 
     private boolean iraAntes(int nuevo, int existente) {
         return switch (meta.getPoliticaFit()) {
             case BESTFIT -> nuevo < existente;//de menor a mayor
             case WORSTFIT -> nuevo > existente;// de mayor a menor
-            default -> true;
+            default -> true; //Siempre va al inicio
         }; 
     }
 
