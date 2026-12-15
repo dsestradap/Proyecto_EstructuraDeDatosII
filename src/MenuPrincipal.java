@@ -167,6 +167,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jLabel1 = new javax.swing.JLabel();
         jSeparator1 = new javax.swing.JSeparator();
         buttonMenuIndices = new javax.swing.JButton();
+        jMenuBar1 = new javax.swing.JMenuBar();
+        jMenuExportar = new javax.swing.JMenu();
+        menuItemExportarExcel = new javax.swing.JMenuItem();
+        menuItemExportarJSON = new javax.swing.JMenuItem();
 
         buttonAgregarCampo1.setText("Agregar Campo");
         buttonAgregarCampo1.addActionListener(new java.awt.event.ActionListener() {
@@ -1174,10 +1178,32 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addComponent(buttonAbrirMenuRegistros)
                 .addGap(18, 18, 18)
                 .addComponent(buttonMenuIndices)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 72, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 49, Short.MAX_VALUE)
                 .addComponent(buttonSalirPrincipal)
                 .addGap(28, 28, 28))
         );
+
+        jMenuExportar.setText("Exportar");
+
+        menuItemExportarExcel.setText("Exportar Excel");
+        menuItemExportarExcel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                menuItemExportarExcelActionPerformed(evt);
+            }
+        });
+        jMenuExportar.add(menuItemExportarExcel);
+
+        menuItemExportarJSON.setText("Exportar JSON");
+        menuItemExportarJSON.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                menuItemExportarJSONActionPerformed(evt);
+            }
+        });
+        jMenuExportar.add(menuItemExportarJSON);
+
+        jMenuBar1.add(jMenuExportar);
+
+        setJMenuBar(jMenuBar1);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -2163,71 +2189,125 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
 
-        String nombreNuevo = JOptionPane.showInputDialog(
-                DialogCruzarArchivos,
-                "Ingrese el nombre del nuevo archivo para el cruce:",
-                "Guardar archivo de cruce",
-                JOptionPane.QUESTION_MESSAGE
-        );
-        if (nombreNuevo == null) {
-            return; // El usuario cancelo
-        }
-        nombreNuevo = nombreNuevo.trim();
-        String errNombre = Archivo.validarNombreBase(nombreNuevo);
-        if (!errNombre.isEmpty()) {
-            JOptionPane.showMessageDialog(DialogCruzarArchivos, errNombre, "Nombre inválido", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        if (java.nio.file.Files.exists(archivo.getCarpeta().resolve(nombreNuevo + ".dat"))) {
-            JOptionPane.showMessageDialog(DialogCruzarArchivos, "Ya existe un archivo con ese nombre en esa carpeta.", "Nombre duplicado", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        
-        modoBusqueda = false;
-        ultimaBusqueda = null;
-        modoCruce = true;
-        archivoCruce = archivoCruceTemporal;
-        campoPropioCruce = propio;
-        campoAjenoCruce = ajeno;
-        incluirSinCoincidenciaCruce = (comboBoxModoCruzar.getSelectedIndex() == 1);
-
-        DialogCruzarArchivos.dispose();
-        configurarColumnasTablaCruce(archivoCruce);
-        cursoresPagina.clear();
-        cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS);
-        paginaActual = 0;
-        siguienteCursor = -1L;
-        cargarPaginaActual();
+        boolean incluirSinCoincidenciaTemp = (comboBoxModoCruzar.getSelectedIndex() == 1);
 
         try {
-            Archivo generado = archivo.generarArchivoCruce(
-                    archivoCruce, campoPropioCruce,campoAjenoCruce,
-                    incluirSinCoincidenciaCruce,archivo.getCarpeta().toFile(),
-                    nombreNuevo);
-            
+            // 1. Ejecutar el cruce y medir métricas antes de pedir archivo de salida
             long t0 = System.nanoTime();
-            Pagina primera = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
-                    incluirSinCoincidenciaCruce, ContenidoMetadata.INICIO_DATOS, TAM_PAGINA);
+            Pagina primera = archivo.cruzarPagina(archivoCruceTemporal, propio, ajeno,
+                    incluirSinCoincidenciaTemp, ContenidoMetadata.INICIO_DATOS, TAM_PAGINA);
 
-            totalFilasCruce = primera.filas.size();
+            int filasTotales = primera.filas.size();
             int totalLeidos = primera.registrosLeidos;
             int totalNodos = primera.nodosVisitados;
 
             long cur = primera.siguiente;
             while (cur >= 0) {
-                Pagina resto = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
-                        incluirSinCoincidenciaCruce, cur, 500);
-                totalFilasCruce += resto.filas.size();
+                Pagina resto = archivo.cruzarPagina(archivoCruceTemporal, propio, ajeno,
+                        incluirSinCoincidenciaTemp, cur, 500);
+                filasTotales += resto.filas.size();
                 totalLeidos += resto.registrosLeidos;
                 totalNodos += resto.nodosVisitados;
                 cur = resto.siguiente;
             }
             double ms = (System.nanoTime() - t0) / 1_000_000.0;
 
+            // 2. Validar que exista al menos 1 registro resultante antes de crear el archivo
+            if (filasTotales == 0) {
+                JOptionPane.showMessageDialog(
+                        DialogCruzarArchivos,
+                        "El cruce dio 0 registros asociados. No se generará ningún archivo.",
+                        "Sin coincidencias",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+            }
+
+            // 3. Activar modo cruce en la tabla principal y cerrar el diálogo de selección
+            modoBusqueda = false;
+            ultimaBusqueda = null;
+            modoCruce = true;
+            archivoCruce = archivoCruceTemporal;
+            campoPropioCruce = propio;
+            campoAjenoCruce = ajeno;
+            incluirSinCoincidenciaCruce = incluirSinCoincidenciaTemp;
+            totalFilasCruce = filasTotales;
+
+            DialogCruzarArchivos.dispose();
+            configurarColumnasTablaCruce(archivoCruce);
+            cursoresPagina.clear();
+            cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS);
+            paginaActual = 0;
+            siguienteCursor = -1L;
+            cargarPaginaActual();
             mostrarPaginaCruceEnTabla(primera);
 
+            // 4. Pedir carpeta y nombre de destino con JFileChooser
+            java.io.File carpetaInicial = archivo.getCarpeta().toFile();
+            String nombreSugerido = archivo.getMetadata().getNombreArchivo() + "_"
+                    + archivoCruce.getMetadata().getNombreArchivo() + ".dat";
+
+            java.io.File carpetaDestino = null;
+            String nombreBase = null;
+
+            while (true) {
+                javax.swing.JFileChooser fc = new javax.swing.JFileChooser(carpetaInicial);
+                fc.setDialogTitle("Guardar archivo del cruce (.dat)");
+                fc.setSelectedFile(new java.io.File(carpetaInicial, nombreSugerido));
+                fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos de datos (*.dat)", "dat"));
+
+                if (fc.showSaveDialog(DialogMenuRegistros) != javax.swing.JFileChooser.APPROVE_OPTION) {
+                    JOptionPane.showMessageDialog(DialogMenuRegistros,
+                            "Total de filas resultantes: " + totalFilasCruce
+                            + "\nRegistros leídos: " + totalLeidos
+                            + "\nNodos Árbol B visitados: " + totalNodos
+                            + "\nTiempo total: " + String.format("%.3f", ms) + " ms",
+                            "Métricas de Cruce", JOptionPane.INFORMATION_MESSAGE);
+                    return;
+                }
+
+                java.io.File seleccionado = fc.getSelectedFile();
+                carpetaInicial = (seleccionado.getParentFile() != null)
+                        ? seleccionado.getParentFile()
+                        : archivo.getCarpeta().toFile();
+
+                String nombreIngresado = seleccionado.getName().trim();
+                if (nombreIngresado.toLowerCase().endsWith(".dat")) {
+                    nombreIngresado = nombreIngresado.substring(0, nombreIngresado.length() - 4);
+                }
+
+                String errNombre = Archivo.validarNombreBase(nombreIngresado);
+                if (!errNombre.isEmpty()) {
+                    JOptionPane.showMessageDialog(DialogMenuRegistros, errNombre, "Nombre inválido", JOptionPane.ERROR_MESSAGE);
+                    continue;
+                }
+
+                if (java.nio.file.Files.exists(carpetaInicial.toPath().resolve(nombreIngresado + ".dat"))) {
+                    JOptionPane.showMessageDialog(DialogMenuRegistros,
+                            "Ya existe '" + nombreIngresado + ".dat' en esa carpeta. Elija otro nombre.",
+                            "Nombre duplicado", JOptionPane.WARNING_MESSAGE);
+                    nombreSugerido = nombreIngresado + ".dat";
+                    continue;
+                }
+
+                carpetaDestino = carpetaInicial;
+                nombreBase = nombreIngresado;
+                break;
+            }
+
+            // 5. Generar el .dat y su .idx en la carpeta elegida
+            Archivo generado = archivo.generarArchivoCruce(
+                    archivoCruce,
+                    campoPropioCruce,
+                    campoAjenoCruce,
+                    incluirSinCoincidenciaCruce,
+                    carpetaDestino,
+                    nombreBase
+            );
+
             JOptionPane.showMessageDialog(DialogMenuRegistros,
-                    "Total de filas resultantes: " + totalFilasCruce
+                    "Archivo generado: " + generado.getMetadata().getNombreArchivo() + ".dat"
+                    + "\nTotal de filas resultantes: " + totalFilasCruce
                     + "\nRegistros leídos: " + totalLeidos
                     + "\nNodos Árbol B visitados: " + totalNodos
                     + "\nTiempo total: " + String.format("%.3f", ms) + " ms",
@@ -2353,6 +2433,89 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_buttonLlaveForaneaActionPerformed
 
+    private void menuItemExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemExportarExcelActionPerformed
+        exportarVistaActual(true);
+    }//GEN-LAST:event_menuItemExportarExcelActionPerformed
+
+    private void menuItemExportarJSONActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemExportarJSONActionPerformed
+        exportarVistaActual(false);
+    }//GEN-LAST:event_menuItemExportarJSONActionPerformed
+
+    private void exportarVistaActual(boolean esExcel) {
+        if (archivo == null) {
+            JOptionPane.showMessageDialog(this, "Abra o cree un archivo primero.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // Define extensión y sufijo del nombre sugerido según lo que se está visualizando
+        String ext = esExcel ? "csv" : "json";
+        String sufijo = modoCruce ? "_cruce" : (modoBusqueda ? "_busqueda" : "");
+        String nombreSugerido = archivo.getMetadata().getNombreArchivo() + sufijo + "." + ext;
+
+        // Configura el selector de archivo en la misma carpeta del proyecto
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(archivo.getCarpeta().toFile());
+        fc.setDialogTitle(esExcel ? "Exportar para Excel (.csv)" : "Exportar a JSON (.json)");
+        fc.setSelectedFile(new java.io.File(archivo.getCarpeta().toFile(), nombreSugerido));
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
+                esExcel ? "Archivo CSV para Excel (*.csv)" : "Archivo JSON (*.json)", ext));
+
+        if (fc.showSaveDialog(DialogMenuRegistros) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return; // El usuario canceló el diálogo
+        }
+
+        // Asegura que el archivo termine con .csv o .json aunque el usuario no escriba la extensión
+        java.io.File destino = fc.getSelectedFile();
+        if (!destino.getName().toLowerCase().endsWith("." + ext)) {
+            destino = new java.io.File(destino.getParentFile(), destino.getName() + "." + ext);
+        }
+
+        try {
+            int exportados;
+            String origenTexto;
+
+            // Caso 1: La tabla tiene activo el resultado de un cruce
+            if (modoCruce && archivoCruce != null) {
+                origenTexto = "resultado de cruce";
+                exportados = esExcel
+                        ? archivo.exportarCruceExcel(destino, archivoCruce, campoPropioCruce, campoAjenoCruce, incluirSinCoincidenciaCruce)
+                        : archivo.exportarCruceJSON(destino, archivoCruce, campoPropioCruce, campoAjenoCruce, incluirSinCoincidenciaCruce);
+
+                // Caso 2: La tabla tiene activo el resultado de una búsqueda
+            } else if (modoBusqueda && ultimaBusqueda != null) {
+                origenTexto = "resultado de búsqueda";
+                java.util.List<String[]> filasBusqueda = obtenerTodasLasFilasDeBusqueda();
+                exportados = esExcel
+                        ? archivo.exportarBusquedaExcel(destino, filasBusqueda)
+                        : archivo.exportarBusquedaJSON(destino, filasBusqueda);
+
+                // Caso 3: Vista normal del archivo completo
+            } else {
+                origenTexto = "archivo completo";
+                exportados = esExcel
+                        ? archivo.exportarCompletoExcel(destino)
+                        : archivo.exportarCompletoJSON(destino);
+            }
+
+            JOptionPane.showMessageDialog(
+                    DialogMenuRegistros,
+                    "Exportación completada (" + origenTexto + ").\n"
+                    + "Registros exportados: " + exportados + "\n"
+                    + "Ubicación: " + destino.getAbsolutePath(),
+                    "Exportar datos",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (Metadata.ArchivoException ex) {
+            JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error al exportar", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private java.util.List<String[]> obtenerTodasLasFilasDeBusqueda() throws Metadata.ArchivoException {
+        if (ultimaBusqueda == null || ultimaBusqueda.offsets == null) {
+            return new java.util.ArrayList<>();
+        }
+        return archivo.leerRegistrosPorOffsets(ultimaBusqueda.offsets);
+    }
+    
     private void actualizarEtiquetasCamposCruce() {
         if (archivo != null && comboBoxCampoBase.getSelectedItem() != null) {
             Campo cBase = archivo.getMetadata().buscarCampo(comboBoxCampoBase.getSelectedItem().toString());
@@ -2665,6 +2828,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel_ArchivoCruzar;
     private javax.swing.JLabel jLabel_CampoAjeno;
     private javax.swing.JLabel jLabel_CampoArchivoBase;
+    private javax.swing.JMenuBar jMenuBar1;
+    private javax.swing.JMenu jMenuExportar;
     private javax.swing.JPanel jPanelMenuArchivo;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
@@ -2682,6 +2847,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JTable jTableRegistros;
     private javax.swing.JTree jTreeArbolB;
     private javax.swing.JLabel labelIndiceMostrandoVisualArbolB;
+    private javax.swing.JMenuItem menuItemExportarExcel;
+    private javax.swing.JMenuItem menuItemExportarJSON;
     private javax.swing.JTable tablaCampos;
     private javax.swing.JTable tablaIndices;
     private javax.swing.JTextArea txtAreaInfoVisualizarArbolB;
