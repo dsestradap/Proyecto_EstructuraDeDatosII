@@ -142,6 +142,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jSeparator7 = new javax.swing.JSeparator();
         buttonVisualizarAvailList = new javax.swing.JButton();
         buttonVisualizarMapaArchivos = new javax.swing.JButton();
+        jMenuBarExportar = new javax.swing.JMenuBar();
+        jMenuExportar = new javax.swing.JMenu();
+        menuItemExportarExcel = new javax.swing.JMenuItem();
+        menuItemExportarJSON = new javax.swing.JMenuItem();
         DialogVisualArbolB = new javax.swing.JDialog();
         jScrollPane4 = new javax.swing.JScrollPane();
         jTreeArbolB = new javax.swing.JTree();
@@ -176,10 +180,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
         jLabel1 = new javax.swing.JLabel();
         jSeparator1 = new javax.swing.JSeparator();
         buttonMenuIndices = new javax.swing.JButton();
-        jMenuBar1 = new javax.swing.JMenuBar();
-        jMenuExportar = new javax.swing.JMenu();
-        menuItemExportarExcel = new javax.swing.JMenuItem();
-        menuItemExportarJSON = new javax.swing.JMenuItem();
 
         buttonAgregarCampo1.setText("Agregar Campo");
         buttonAgregarCampo1.addActionListener(new java.awt.event.ActionListener() {
@@ -780,6 +780,28 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         });
 
+        jMenuExportar.setText("Exportar");
+
+        menuItemExportarExcel.setText("Exportar Excel");
+        menuItemExportarExcel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                menuItemExportarExcelActionPerformed(evt);
+            }
+        });
+        jMenuExportar.add(menuItemExportarExcel);
+
+        menuItemExportarJSON.setText("Exportar JSON");
+        menuItemExportarJSON.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                menuItemExportarJSONActionPerformed(evt);
+            }
+        });
+        jMenuExportar.add(menuItemExportarJSON);
+
+        jMenuBarExportar.add(jMenuExportar);
+
+        DialogMenuRegistros.setJMenuBar(jMenuBarExportar);
+
         javax.swing.GroupLayout DialogMenuRegistrosLayout = new javax.swing.GroupLayout(DialogMenuRegistros.getContentPane());
         DialogMenuRegistros.getContentPane().setLayout(DialogMenuRegistrosLayout);
         DialogMenuRegistrosLayout.setHorizontalGroup(
@@ -1187,32 +1209,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 .addComponent(buttonAbrirMenuRegistros)
                 .addGap(18, 18, 18)
                 .addComponent(buttonMenuIndices)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 49, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 72, Short.MAX_VALUE)
                 .addComponent(buttonSalirPrincipal)
                 .addGap(28, 28, 28))
         );
-
-        jMenuExportar.setText("Exportar");
-
-        menuItemExportarExcel.setText("Exportar Excel");
-        menuItemExportarExcel.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemExportarExcelActionPerformed(evt);
-            }
-        });
-        jMenuExportar.add(menuItemExportarExcel);
-
-        menuItemExportarJSON.setText("Exportar JSON");
-        menuItemExportarJSON.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemExportarJSONActionPerformed(evt);
-            }
-        });
-        jMenuExportar.add(menuItemExportarJSON);
-
-        jMenuBar1.add(jMenuExportar);
-
-        setJMenuBar(jMenuBar1);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -2850,7 +2850,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel_ArchivoCruzar;
     private javax.swing.JLabel jLabel_CampoAjeno;
     private javax.swing.JLabel jLabel_CampoArchivoBase;
-    private javax.swing.JMenuBar jMenuBar1;
+    private javax.swing.JMenuBar jMenuBarExportar;
     private javax.swing.JMenu jMenuExportar;
     private javax.swing.JPanel jPanelMenuArchivo;
     private javax.swing.JScrollPane jScrollPane1;

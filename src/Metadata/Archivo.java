@@ -19,15 +19,21 @@ import java.util.HashMap;
 public class Archivo {
 
     private final Path carpeta;
-    private final String base;
+    private final String base; // nombre base sin extension
     private final ContenidoMetadata metadata;
     private boolean cambios;
     private final HashMap<Indice, ArbolB> arboles = new HashMap<>();
+    //contador de lecturas de registros leidos para metricas
     private int lecturas;
+    //tamanio de la cabecera inicial del registro (4-tamanio, 1-estado)
     private static final int TAM_CABECERA_BLOQUE = 5;
+    //tamanio de los 4 bytes finales del registro (el tamanio total)
     private static final int TAM_COLA_BLOQUE = 4;
+    //indica el estado activo registro
     private static final int MARCA_ACTIVO = 1;
+    //estado hueco registro
     private static final int MARCA_HUECO = 0;
+    //valida que cuando se carga un CSV no haya errores, 
     private static final int MAX_ERRORES = 0;
 
     private Archivo(Path carpeta, String base, ContenidoMetadata metadata, boolean cambios) {
@@ -37,6 +43,7 @@ public class Archivo {
         this.cambios = cambios;
     }
 
+    //metodo que valida el nombre base del archivo
     public static String validarNombreBase(String n) {
         if (n == null || n.isEmpty()) {
             return "El nombre no puede estar vacío.";
@@ -50,6 +57,7 @@ public class Archivo {
         return "";
     }
 
+    //metodo que crear el archivo .dat
     public static Archivo crear(File carpeta, String nombre) throws ArchivoException {
         String e = validarNombreBase(nombre);
         if (!e.isEmpty()) {
@@ -59,12 +67,14 @@ public class Archivo {
             throw new ArchivoException("La carpeta no existe.");
         }
         Path dir = carpeta.toPath();
+        //validar que no haya un archivo con ese nombre para no reescribirlo 
         if (Files.exists(dir.resolve(nombre + ".dat"))) {
             throw new ArchivoException("Ya existe un archivo con ese nombre en esa carpeta.");
         }
         return new Archivo(dir, nombre, new ContenidoMetadata(nombre), true);
     }
 
+    //metodo para abrir archivo .dat
     public static Archivo abrir(File archivoDat) throws ArchivoException {
         String nombre = archivoDat.getName();
         if (!nombre.endsWith(".dat")) {
@@ -80,8 +90,12 @@ public class Archivo {
         return a;
     }
 
+    /*metodo que guarda el archivo .dat
+    guarda lo que es la metadata y los indices, 
+    */
     public void guardar() throws ArchivoException {
         metadata.guardar(rutaDat());
+        // limpia la cache arboles para descartar indices eliminados
         arboles.keySet().retainAll(metadata.getIndices());
         for (Indice indice : metadata.getIndices()) {
             ArbolB arbol = getArbol(indice);
@@ -162,6 +176,7 @@ public class Archivo {
         }//for
     }//cargar indices
 
+    //metodo para introducir el registro
     public void introducirRegistro(String[] valores) throws ArchivoException {
         final String[] v = normalizar(valores);
         try (RandomAccessFile raf = abrirDat("rw")) {
@@ -174,6 +189,15 @@ public class Archivo {
         persistirIndices();
     }
 
+    /*metodo que introduce los registros al archivo
+    1. valida tipos de dato, que la llave primaria no se repita, que no se repitan
+    indices unicos, que la llave foranea (si la hay) exista en el archivo padre
+    2. convierte valores a bytes, suma los bytes de la cabecera y la cola para 
+    conseguir el tamanio necesario del registro, en reserva espacio se encuentra
+    un hueco segun la politica, o lo asigna al final de archivo
+    3. escribe el registro en el offset calculado, registra la nueva llave 
+    e incrementa el contador y devuelve el offset 
+    */
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores, HashMap<String, Archivo> cacheRef)
             throws ArchivoException, IOException {
         String error = validarValores(valores);
@@ -189,6 +213,7 @@ public class Archivo {
         validarLlavesForaneas(valores, cacheRef);
         byte[] payload = codificar(valores);
         int necesario = tamanoBloque(payload);
+        //ubicacion[0] offset de donde inicia, ubicacion[1] tamanio total
         int[] ubicacion = reservarEspacio(raf, avail, necesario);
         escribirBloque(raf, ubicacion[0], ubicacion[1], payload);
         agregarLlaves(valores, ubicacion[0]);
@@ -196,11 +221,13 @@ public class Archivo {
         return ubicacion[0];
     }
 
+    //metodo sobrecargado para cuando el usuario solo introduce un solo registro
     private int introducirEn(RandomAccessFile raf, AvailList avail, String[] valores)
             throws ArchivoException, IOException {
         return introducirEn(raf, avail, valores, new HashMap<>());
     }
 
+    //metodo para buscar de forma exacta 
     public Busqueda buscarPorCampo(Campo campo, String valor) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
             return buscarEn(raf, campo, valor == null ? "" : valor.trim(), null);
@@ -208,7 +235,8 @@ public class Archivo {
             throw new ArchivoException("Error de disco al buscar: " + e.getMessage());
         }
     }
-
+    
+    //metodo para buscar por rango
     public Busqueda buscarPorRango(Campo campo, String desde, String hasta) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
             return buscarEn(raf, campo, desde == null ? "" : desde.trim(), hasta == null ? "" : hasta.trim());
@@ -217,6 +245,7 @@ public class Archivo {
         }
     }
 
+    //metodo de lectura directa por posicion, recibe offset y salta a el, devuelve campos
     public String[] leerRegistro(int offset) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("r")) {
             return leerEn(raf, offset);
@@ -225,6 +254,13 @@ public class Archivo {
         }
     }
 
+    /*metodo para modificar un registro
+    validaciones de campos de registro, llave primaria, indices duplicados
+    valida que no se haya modificado una llave primaria que otros archivos dependen
+    de ella, valida que si se cambian los datos de un registro donde tiene una llave 
+    foranea de otro, valida que estos nuevos datos esten en el archivo "padre"
+    borra primero el registro e introduce el nuevo
+    */
     public void modificarRegistro(int offset, String[] nuevos) throws ArchivoException {
         String[] actuales = leerRegistro(offset);
         String[] v = normalizar(nuevos);
@@ -276,6 +312,7 @@ public class Archivo {
 
     }
 
+    // metodo para borrar un registro, 
     public void borrarRegistro(int offset) throws ArchivoException {
         try (RandomAccessFile raf = abrirDat("rw")) {
             AvailList avail = new AvailList(raf, metadata);
@@ -298,6 +335,8 @@ public class Archivo {
         persistirIndices();
     }
 
+    // metodo que lee max registros para no cargar todo el archivo en memoria
+    // desde una posicion en bytes especifica
     public Pagina listarPagina(long cursor, int max) throws ArchivoException {
         final Pagina p = new Pagina();
         final int tamano = max <= 0 ? 20 : max;
@@ -317,6 +356,7 @@ public class Archivo {
         return p;
     }
 
+    //metodo para cargar un csv como registros prueba 
     public ResumenCarga cargarCSV(File csv) throws ArchivoException {
         if (csv == null || !csv.isFile()) {
             throw new ArchivoException("El archivo CSV no existe.");
@@ -359,6 +399,7 @@ public class Archivo {
         return resumen;
     }
 
+    //metodo para mostrar filas que no son permitidas en el archivo
     private void rechazarFila(ResumenCarga r, int fila, String motivo) {
         r.rechazados++;
         if (r.errores.size() < MAX_ERRORES) {
@@ -366,6 +407,7 @@ public class Archivo {
         }
     }
 
+    //metodo que lee la fila del csv, parsing
     private ArrayList<String> leerFilaCSV(BufferedReader br) throws IOException {
         String linea = br.readLine();
         if (linea == null) {
@@ -412,12 +454,16 @@ public class Archivo {
             i++;
         }
         campos.add(actual);
+        // elimina el caracter invisible del inicio
         if (campos.get(0).startsWith("\uFEFF")) {
             campos.set(0, campos.get(0).substring(1));
         }
         return campos;
     }
 
+    
+    // metodo que conecta cada campo definido en la metadata con el campo del CSV,
+    // sin importar el orden
     private int[] mapearColumnasCSV(ArrayList<String> encabezado) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         int[] col = new int[cs.size()];
@@ -443,6 +489,8 @@ public class Archivo {
         return col;
     }
 
+    //metodo que arma los valores del registro dependiendo el campo
+    // con las filas del csv
     private String[] armarValores(ArrayList<String> fila, int[] col) {
         ArrayList<Campo> cs = metadata.getCampos();
         String[] v = new String[cs.size()];
@@ -459,7 +507,7 @@ public class Archivo {
         }//for
         return v;
     }
-
+    
     public void crearIndice(Campo campo, int orden) throws ArchivoException {
         String msg = metadata.crearIndice(campo, orden);
         if (!ContenidoMetadata.esError(msg)) {
@@ -490,6 +538,10 @@ public class Archivo {
         }
     }
 
+    /*
+    metodo que realiza el cruce de forma paginada con otro archivo,
+    por campo, usando el arbol b ajeno o de forma secuencial
+    */
     public Pagina cruzarPagina(Archivo otro, Campo propio, Campo ajeno, boolean incluirSinCoincidencia,
             long cursor, int max) throws ArchivoException {
         String err = validarCruce(otro, propio, ajeno);
@@ -567,6 +619,7 @@ public class Archivo {
         return p;
     }
 
+    //metodo que genera el archivo cruzado con los campos de ambos archivos
     public Archivo generarArchivoCruce(Archivo otro, Campo propio, Campo ajeno,
             boolean incluirSinCoincidencia, File carpetaDestino, String nombreNuevo) throws ArchivoException {
         String err = validarCruce(otro, propio, ajeno);
@@ -685,6 +738,7 @@ public class Archivo {
         return nuevo;
     }
 
+    //metodo para obtener los datos del archivo y mostrarlos
     public String obtenerEstadisticasArchivo() throws ArchivoException {
         long tamArchivo = 0;
         try {
@@ -718,6 +772,7 @@ public class Archivo {
                 + "\nTamaño total en disco: " + tamArchivo + " bytes";
     }
 
+    //metodo para obtener los datos del avail list
     public String obtenerResumenAvailList() throws ArchivoException {
         if (!Files.exists(rutaDat())) {
             throw new ArchivoException("El archivo de datod todavia no existe.");
@@ -759,6 +814,7 @@ public class Archivo {
         return sb.toString(); //convierte el sb en un string. 
     }
 
+    //metodo que valida el cruce, que los campos sean compatibles
     public String validarCruce(Archivo otro, Campo propio, Campo ajeno) {
         if (otro == null || propio == null || ajeno == null) {
             return "Seleccione el archivo y el campo de cada lado.";
@@ -774,6 +830,8 @@ public class Archivo {
         return "";
     }
 
+    //metodo que verifica que el archivo .dat exista en el disco y lo abre en modo lectura
+    // o escritura
     private RandomAccessFile abrirDat(String modo) throws ArchivoException {
         if (!Files.exists(rutaDat())) {
             throw new ArchivoException("El archivo todavía no existe en disco. Guárdelo primero.");
@@ -785,6 +843,7 @@ public class Archivo {
         }
     }
 
+    //metodo que normaliza los valores de los campos 
     private String[] normalizar(String[] valores) {
         ArrayList<Campo> cs = metadata.getCampos();
         String[] r = new String[cs.size()];
@@ -798,10 +857,12 @@ public class Archivo {
         return r;
     }
 
+    //metodo que hace que se fuerce el guardado del encabezado de metadata
     private void persistirEncabezado() throws ArchivoException {
         metadata.guardar(rutaDat());
     }
 
+    //metodo que valida los valores introducidos segun los campos
     private String validarValores(String[] valores) {
         ArrayList<Campo> cs = metadata.getCampos();
         if (valores == null || valores.length != cs.size()) {
@@ -823,11 +884,14 @@ public class Archivo {
         }
         return "";
     }
-
+    
+    //metodo que comprueba si existen al menos un registro activo con campo que coincida
+    // con el valor que se busca
     private boolean existeValorEn(RandomAccessFile raf, Campo campo, String valor) throws ArchivoException, IOException {
         return !buscarEn(raf, campo, valor, null).offsets.isEmpty();
     }
 
+    //metodo que busca registro por el valor exacto o rango usando el arbol B o secuencial
     private Busqueda buscarEn(RandomAccessFile raf, Campo campo, final String desde, String hasta)
             throws ArchivoException, IOException {
         final int ip = metadata.getCampos().indexOf(campo);
@@ -875,11 +939,14 @@ public class Archivo {
         } catch (RuntimeException ex) {
             throw new ArchivoException("No se pudo comparar el valor buscado con los datos del campo " + campo.getNombre() + ".");
         }
+        //metodo que retorna el valor actual del origen de tiempo de la java
+        // virtual machine
         b.tiempoNs = System.nanoTime() - t0;
         b.tiempoMs = b.tiempoNs / 1000000.0;
         return b;
     }
 
+    //metodo que valida la busqueda segun el campo seleccionado
     private String validarBusqueda(Campo c, String v) {
         if (v == null || v.isEmpty()) {
             return "Escriba un valor para buscar en " + c.getNombre() + ".";
@@ -887,16 +954,24 @@ public class Archivo {
         return Campo.validarValor(c.getTipo(), c.getLongitudMaxima(), c.getOpciones(), v);
     }
 
+    /*
+    metodo de "serializacion" de los valores del registro, que los pone como un arreglo
+    de bytes, poniendo a cada campo la longitud de 2 bytes
+    */
     private byte[] codificar(String[] valores) throws ArchivoException {
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
         java.io.DataOutputStream out = new java.io.DataOutputStream(bos);
         try {
             for (int i = 0; i < valores.length; i++) {
+                //convierte el texto campo a un arreglo de bytes
+                //standardCharsets es para las tildes y caracteres especiales 
                 byte[] b = valores[i].getBytes(StandardCharsets.UTF_8);
+                // 2 bytes 
                 if (b.length > 65535) {
                     throw new ArchivoException("El valor del campo " + metadata.getCampos().get(i).getNombre()
                             + " es demasiado largo para guardarlo.");
                 }
+                //escribe primero el tamanio en bytes del campo y despues el contenido
                 out.writeShort(b.length);
                 out.write(b);
             }
@@ -906,10 +981,14 @@ public class Archivo {
         return bos.toByteArray();
     }
 
+    //metodo que calcula el tamanio del registro segun la cantidad de bytes 
+    // cabecera 4 tamanio + 1 estado + x tamanio de registro + 4 tamanio
     private int tamanoBloque(byte[] payload) {
         return Math.max(TAM_CABECERA_BLOQUE + payload.length + TAM_COLA_BLOQUE, metadata.tamanoMinimoHueco);
     }
 
+    //metodo que decodifica los bytes del payload en un arreglo de cadenas leyendo la longitud 
+    // de cada campo y validando que el bloque no sea invalido
     private String[] decodificar(byte[] cuerpo, int offset) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         String[] valores = new String[cs.size()];
@@ -929,6 +1008,8 @@ public class Archivo {
         return valores;
     }
 
+    //metodo que busca en el avail list en un hueco libre con bytes necesarios o lo
+    // asigna al final
     private int[] reservarEspacio(RandomAccessFile raf, AvailList avail, int necesario) throws ArchivoException, IOException {
         int off = avail.reservar(necesario);
         if (off >= 0) {
@@ -937,6 +1018,8 @@ public class Archivo {
         return new int[]{(int) raf.length(), necesario};
     }
 
+    // metodo en memoria que pone un bloque activo (cabecera de tamanio y estado, payload
+    // relleno y boundary tag de tamanio) y lo escribe en el .dat en el offset
     private void escribirBloque(RandomAccessFile raf, int offset, int slot, byte[] payload) throws IOException {
         ByteBuffer bb = ByteBuffer.allocate(slot);
         bb.putInt(slot);
@@ -947,6 +1030,7 @@ public class Archivo {
         raf.write(bb.array());
     }
 
+    //metodo que inserta en cada arbol b del archivo los campos indexados no vacios
     private void agregarLlaves(String[] valores, int offset) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         for (Indice ix : metadata.getIndices()) {
@@ -959,6 +1043,7 @@ public class Archivo {
         }
     }
 
+    //metodo que recorre de forma secuencial los bloques de .dat si busca de rango
     private long escanear(RandomAccessFile raf, long desde, VisitanteRegistro visitante) throws ArchivoException, IOException {
         long fin = raf.length();
         long pos = Math.max(desde, ContenidoMetadata.INICIO_DATOS);
@@ -984,6 +1069,7 @@ public class Archivo {
         return -1;
     }
 
+    //metodo que se posicion en pos y lee el entero de 4 bytes desde el archivo 
     private int leerInt(RandomAccessFile raf, long pos) throws IOException {
         byte[] b = new byte[4];
         raf.seek(pos);
@@ -991,6 +1077,8 @@ public class Archivo {
         return ByteBuffer.wrap(b).getInt();
     }
 
+    //metodo que verifica que el tamanio del bloque, su limite con el fin de archivo, 
+    // y su estado
     private void validarBloque(long pos, int tam, int marca, long finArchivo) throws ArchivoException {
         if (tam < TAM_CABECERA_BLOQUE + TAM_COLA_BLOQUE || pos + tam > finArchivo
                 || (marca != MARCA_ACTIVO && marca != MARCA_HUECO)) {
@@ -998,6 +1086,7 @@ public class Archivo {
         }
     }
 
+    //metodo que lee los bytes despues de la cabecera del bloque, leyendo el registro
     private String[] leerCuerpo(RandomAccessFile raf, long offset, int tam) throws ArchivoException, IOException {
         byte[] cuerpo = new byte[tam - TAM_CABECERA_BLOQUE];
         raf.readFully(cuerpo);
@@ -1005,6 +1094,8 @@ public class Archivo {
         return decodificar(cuerpo, (int) offset);
     }
 
+    //metodo que valida el offset y la cabecera de un bloque especifico y devuelve los valores 
+    // decodificados si esta activo
     private String[] leerEn(RandomAccessFile raf, int offset) throws ArchivoException, IOException {
         if (offset < ContenidoMetadata.INICIO_DATOS || offset + TAM_CABECERA_BLOQUE > raf.length()) {
             throw new ArchivoException("Offset inválido: " + offset + ".");
@@ -1021,6 +1112,7 @@ public class Archivo {
         return leerCuerpo(raf, offset, tam);
     }
 
+    //metodo que elimina de cada arbol el archivo el campo indexado no vacio
     private void quitarLlaves(String[] valores, int offset) throws ArchivoException {
         ArrayList<Campo> cs = metadata.getCampos();
         for (Indice ix : metadata.getIndices()) {
@@ -1031,6 +1123,8 @@ public class Archivo {
         }
     }
 
+    //metodo que verifica que ningun valo no vacio de los campos indexados exista en el arbol b
+    // para evitar duplicados
     private void validarIndicesUnicos(String[] valores) throws ArchivoException {
         ArrayList<Campo> campos = metadata.getCampos();
         for (Indice indice : metadata.getIndices()) {
@@ -1041,12 +1135,14 @@ public class Archivo {
         }
     }
 
+    //metodo que persiste el guardado en disco de los arboles b 
     private void persistirIndices() throws ArchivoException {
         for (Indice indice : metadata.getIndices()) {
             getArbol(indice).guardar(rutaIndice(indice));
         }
     }
 
+    //metodo que declara una llave foranea hacia la llave primaria de otro .dat con validaciones
     public void declararLlaveForanea(Campo campoLocal, File archivoReferenciadoDat) throws ArchivoException {
         if (campoLocal == null || !metadata.getCampos().contains(campoLocal)) {
             throw new ArchivoException("El campo seleccionado no pertenece a este archivo.");
@@ -1109,6 +1205,7 @@ public class Archivo {
         }
     }
 
+    //metodo que elimina la def de llave foranea asociado con el campo indicado y actualiza metadata
     public void eliminarLlaveForanea(Campo campoLocal) throws ArchivoException {
         LlaveForanea fk = metadata.getLlaveForaneaPorCampo(campoLocal);
         if (fk == null) {
@@ -1121,6 +1218,8 @@ public class Archivo {
         }
     }
 
+    //metodo que comprueba en el arbol b primario de cada archivo padre que los valores
+    // foraneos no vacios existan antes de guardar
     private void validarLlavesForaneas(String[] valores, HashMap<String, Archivo> cacheRef) throws ArchivoException {
         if (metadata.getLlavesForaneas().isEmpty()) {
             return;
@@ -1169,6 +1268,8 @@ public class Archivo {
         }
     }
 
+    //metodo que revisa los demas archivos .dat de la carpeta con llaves foraneas hacia otro archivo
+    //para que no se borre o cambie una llave primaria no referenciada
     private void verificarSinReferenciasExternas(String valorPk) throws ArchivoException {
         if (valorPk == null || valorPk.isEmpty() || carpeta == null || !Files.isDirectory(carpeta)) {
             return;

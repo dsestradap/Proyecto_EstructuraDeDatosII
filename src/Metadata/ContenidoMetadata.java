@@ -6,35 +6,22 @@ import java.util.ArrayList;
 
 public class ContenidoMetadata {
 
-    //atributos de contenido metadata
-    /* firma, nombreArchivo, version, tamanio de encabezado en bytes,
-    posicion de donde inician los datos en bytes, prefijo de los primeros 10
-    bytes fijos, cabeza de avail list, tamanio minimo que puede tener un hueco
-    lista de campos del archivo, campo llave primaria, lista de campos indexados,
-    lista de llavesForaneas, orden defecto del arbol
-    */
-    
+    //atributos metadata
     static final byte[] FIRMA = {'M', 'D', 'B', 'M'};
     String nombreArchivo = "";
     static final int VERSION_ACTUAL = 2;
     public static final int TAM_ENCABEZADO = 16384; //bytes
-    public static final int INICIO_DATOS = TAM_ENCABEZADO;
-    private static final int PREFIJO = 10;
+    public static final int INICIO_DATOS = TAM_ENCABEZADO; //offset donde inicia
+    private static final int PREFIJO = 10; // primeros 10 bytes fijos
     int versionFormato = VERSION_ACTUAL;
-    int cabeza = -1;
+    int cabeza = -1; // cabeza avail list inicial
     int tamanoMinimoHueco = 24;
     ArrayList<Campo> campos = new ArrayList<>();
     Campo llavePrimaria;
     ArrayList<Indice> indices = new ArrayList<>();
     ArrayList<LlaveForanea> llavesForaneas = new ArrayList<>();
-    public static final int ORDEN_DEFECTO = 6;
+    public static final int ORDEN_DEFECTO = 6; // orden arbol b
 
-    /*
-    tipo de politica para el avail list, contadores de activos,
-    eliminados, bytes libres, lista de indices por borrar (cola pendiente 
-    con los nombres de los archivos .idx de los indices eliminados en el programa
-    para eliminarlos del disco al guardar la metadata)
-    */
     public enum PoliticaFit {
         FIRSTFIT, BESTFIT, WORSTFIT
     };
@@ -42,6 +29,7 @@ public class ContenidoMetadata {
     long registrosActivos;
     long registrosEliminados;
     long byteLibres;
+    //cola pendiente de los nombres de archivos .idx a eliminar en el disco
     final ArrayList<String> indicesPorBorrar = new ArrayList<>();
 
     public ContenidoMetadata() {
