@@ -3,117 +3,153 @@ package AvailList;
 import Metadata.ArchivoException;
 import Metadata.ContenidoMetadata;
 import static Metadata.ContenidoMetadata.PoliticaFit.BESTFIT;
-import static Metadata.ContenidoMetadata.PoliticaFit.FIRSTFIT;
 import static Metadata.ContenidoMetadata.PoliticaFit.WORSTFIT;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 
 public class AvailList {
 
+    //Tamaño minimo que puede tener un hueco: 4(tamaño) +1(marca) +4(anterior) +4(siguiente) +4(tamaño repetido)
     private static final int TAM_META_HUECO = 17;
+    
+    //un int ocupa 4 bytes se usa para ubicar el footer(offset +tamaño - 4)
     private static final int TAM_INT = 4;
-
-    public static final byte MARCA_HUECO = 0;
-    public static final byte MARCA_ACTIVO = 1;
-
+    
+    //El byte que indica si un hueco esta libre o en uso.
+    public static final byte MARCA_HUECO = 0;  //bloque libre
+    public static final byte MARCA_ACTIVO = 1; //bloque en uso
+    
+    //Posiciones en bytes de cada campo del encabezado
     private static final int POS_TAMANO = 0;
     private static final int POS_MARCA = 4;
     private static final int POS_ANTERIOR = 5;
     private static final int POS_SIGUIENTE = 9;
-
+    
+    //Tamano real del ultimo bloque que se reservo. Puede ser mayor al pedido
+    //si el sobrante era muy pequeño para hacer otro  hueco; Se usa para saber 
+    //cuantos bytes ecribir. 
     private int ultimoTamanoReservado;
-    private final RandomAccessFile raf;
-    private final ContenidoMetadata meta;
+    private final RandomAccessFile raf; //El archivo .dat abierto, donde se leen y escriben los huecos
+    private final ContenidoMetadata meta; //Metadata del arcivo
 
     public AvailList(RandomAccessFile raf, ContenidoMetadata meta) {
         this.raf = raf;
         this.meta = meta;
     }
-
+    
+    //Lee el tamaño de un hueco dado su offset del inicio
+    //El tamaño son los primeros 4 bytes del bloque
     int leerTamano(int offset) throws ArchivoException {
         try {
+            //Se mueve al inicio del bloque + la posicion del tamaño
             raf.seek(offset + POS_TAMANO);
+            //Lee 4 bytes y los devuelve como un int
             return raf.readInt();
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) { // Error de disco:
             throw new ArchivoException("No se pudo leer el tamaño del hueco: " + e.getMessage());
         }
     }
 
+    //Lee el offset del hueco Siguiente en el avail list, dado el offset de un hueco.
+    //Devuelve -1 si este hueco es el ultimo de la lista. 
     int leerSiguiente(int offset) throws ArchivoException {
         try {
+            //Salta 9 bytes desde el inicio del hueco: 4(tamaño) + 1(marca) + 4(anterior)
             raf.seek(offset + POS_SIGUIENTE);
+            //Lee los 4 bytes del campo "siguiente"
             return raf.readInt();
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) { // Error de disco:
             throw new ArchivoException("No se pudo leer el siguiente del hueco: " + e.getMessage());
         }
     }
 
+    //Lee el offset del hueco ANTERIOR en el avail list, dado el offset de un hueco.
+    /// Devuelve -1 si este hueco es el primero de la lista (la cabeza).
     int leerAnterior(int offset) throws ArchivoException {
         try {
+            //Salta 5 bytes desde el inicio del hueco: 4(tamaño) + 1(marca)
             raf.seek(offset + POS_ANTERIOR);
+            //Lee los 4 bytes del campo "anterior"
             return raf.readInt();
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) { // Error de disco:
             throw new ArchivoException("No se pudo leer el anterior del hueco: " + e.getMessage());
         }
     }
-
+    //Escribe un hueco campleto en el archivo: encabezado (tamaño, marca, anterior, siguiente) y el 
+    //footer(los ultimos 4 bytes del bloque). S usa cada vez qu se crea un nuevo hueco o se cambia el tamaño.
     void escribirHueco(int offset, int tamano, int anterior, int siguiente) throws ArchivoException {
+        // Un hueco más pequeño que 17 bytes no cabría su propio encabezado + footer
         if (tamano < TAM_META_HUECO) {
             throw new ArchivoException("El tamaño minimo: " + TAM_META_HUECO + ". El tamaño que se recibio: " + tamano);
         }
         try {
-            raf.seek(offset + POS_TAMANO);
-            raf.writeInt(tamano);
-            raf.writeByte(MARCA_HUECO);
-            raf.writeInt(anterior);
-            raf.writeInt(siguiente);
+            raf.seek(offset + POS_TAMANO); //inicio del hueco
+            raf.writeInt(tamano);          //bytes 0-3: tamaño del hueco
+            raf.writeByte(MARCA_HUECO);    //byte 4: marca 0 = libre
+            raf.writeInt(anterior);        //bytes 5-8: puntero al hueco anterior
+            raf.writeInt(siguiente);       //bytes 9-12: puntero al hueco siguiente
+            //Footer: el ultimos 4 bytes del bloque
+            //Sirve para que, al liberar el bloque del adelante, se pueda leer este tamano
+            //y fusionar los dos huecos.
             raf.seek(offset + tamano - TAM_INT);
             raf.writeInt(tamano);
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) {// Error de disco:
             throw new ArchivoException("No se pudo escribir el hueco: " + e.getMessage());
         }
     }
-
+    
+    //Cambia solo el puntero "anterior" de un hueco que ya existe en el archivo, 
+    //sin tocar su tamaño, su marca ni su puntero "siguiente"
     void escribirAnterior(int offset, int valor) throws ArchivoException {
         try {
+            // Salta 5 bytes desde el inicio del hueco: 4 (tamaño) + 1 (marca)
             raf.seek(offset + POS_ANTERIOR);
+            // Sobrescribe los 4 bytes del campo "anterior"
             raf.writeInt(valor);
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) {// Error de disco:
             throw new ArchivoException("No se pudo escribir el anterior del hueco: " + e.getMessage());
         }
     }
 
+    //Cambia solo el puntero "siguiente" de un hueco que ya existe en el archivo, 
+    //sin tocar su tamaño, su marca ni su puntero "anterior"
     void escribirSiguiente(int offset, int valor) throws ArchivoException {
         try {
+            //Salta 9 bytes desde el inicio del hueco: 4 (tamaño) + 1 (marca) + 4 (anterior)
             raf.seek(offset + POS_SIGUIENTE);
+            //Sobrescribe los 4 bytes del campo "siguiente"
             raf.writeInt(valor);
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) {// Error de disco:
             throw new ArchivoException("No se pudo escribir el siguiente del hueco: " + e.getMessage());
         }
     }
 
+    //Dice is en offset empieza un hueco libre o en uso.
+    //Se usa al fusionar huecos vecinos en liberar()
     boolean esHueco(int offset) throws ArchivoException {
         try {
+            //Si el offset es negativo o la posicion de la marca cae fuera del archivo,
+            //no hay ningun bloque ahi, asi que no puede ser hueco.
+            //esto cubre el cado de un bloque que termina al finald el archivo. 
             if (offset < 0 || offset + POS_MARCA >= raf.length()) {
                 return false;
             }
+            // Salta al byte de la marca (offset + 4): tamaño(4 bytes) y luego la marca
             raf.seek(offset + POS_MARCA);
             byte valor = raf.readByte();
+            // MARCA_HUECO = 0 -> hueco; MARCA_ACTIVO = 1 -> registro
             return valor == MARCA_HUECO;
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException e) {// Error de disco:
             throw new ArchivoException("No se pudo leer la marca: " + e.getMessage());
         }
     }
 
     private boolean iraAntes(int nuevo, int existente) {
-        switch (meta.getPoliticaFit()) {
-            case BESTFIT:
-                return nuevo < existente;   //de menor a mayor 
-            case WORSTFIT:
-                return nuevo > existente;   // de mayor a menor
-            default:
-                return true;
-        }
+        return switch (meta.getPoliticaFit()) {
+            case BESTFIT -> nuevo < existente;//de menor a mayor
+            case WORSTFIT -> nuevo > existente;// de mayor a menor
+            default -> true;
+        }; 
     }
 
     void insertarEnLista(int offset, int tamano) throws ArchivoException {

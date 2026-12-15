@@ -47,7 +47,15 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     public MenuPrincipal() {
         initComponents();
-
+        //Evita que se pueda salir con X: solo se sale con el boton "Salir"
+        setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
+        javax.swing.JDialog[] dialogos = {
+            DialogMenuArchivo, DialogMenuCampos, DialogAgregarCampos, DialogMenuIndices,
+            DialogMenuRegistros, DialogVisualArbolB, DialogCruzarArchivos
+        };
+        for (javax.swing.JDialog d : dialogos) {
+            d.setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
+        }
         tablaCampos.getTableHeader().setReorderingAllowed(false);
         tablaIndices.getTableHeader().setReorderingAllowed(false);
         jTableRegistros.getTableHeader().setReorderingAllowed(false);
@@ -58,6 +66,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuIndices.setModal(true);
         DialogCruzarArchivos.setModal(true);
         comboBoxTipoCampo.removeItem(" ");
+        actualizarBotonesArchivo();
     }
 
     @SuppressWarnings("unchecked")
@@ -1330,7 +1339,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
         archivo.getMetadata().setPoliticaFit(politica);
-
+        actualizarBotonesArchivo();
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo creado: " + archivo.getMetadata().getNombreArchivo() + "\nPolítica: " + archivo.getMetadata().getPoliticaFit() + "\nAhora agregue campos desde el Menú Campos.");
     }//GEN-LAST:event_buttonCrearArchivo1ActionPerformed
 
@@ -1349,6 +1358,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             mostrarError(ex.getMessage());
             return;
         }
+        actualizarBotonesArchivo();
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo abierto: " + archivo.getMetadata().getNombreArchivo());
     }//GEN-LAST:event_buttonListarArchivo1ActionPerformed
 
@@ -1371,6 +1381,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
         archivo = null;
+        actualizarBotonesArchivo();
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo cerrado.");
     }//GEN-LAST:event_buttonCerrarArchivo1ActionPerformed
 
@@ -1647,23 +1658,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 inicial = c.getValorDefecto();
             }
             //campos fechas con calendario
-            if(c.getTipo() == Campo.Tipo.FECHA){
+            if (c.getTipo() == Campo.Tipo.FECHA) {
                 JDateChooser dateChooser = new JDateChooser();
                 dateChooser.setDateFormatString("yyyy-MM-dd");
-                try{
+                try {
                     dateChooser.setDate(java.sql.Date.valueOf(java.time.LocalDate.parse(inicial.trim())));
-                }catch (Exception e){
+                } catch (Exception e) {
                 }
                 cajas[i] = (JTextField) dateChooser.getDateEditor().getUiComponent();
                 panel.add(dateChooser); //anadir calendario
-            }else{
+            } else {
                 cajas[i] = new JTextField(inicial, 20);
                 panel.add(cajas[i]);
             }
         }
 
         JScrollPane sp = new JScrollPane(panel);
-        int ancho = Math.min(1100, panel.getPreferredSize().width + 30); 
+        int ancho = Math.min(1100, panel.getPreferredSize().width + 30);
         sp.setPreferredSize(new Dimension(ancho, Math.min(420, 50 + 34 * cajas.length)));
         if (JOptionPane.showConfirmDialog(DialogMenuRegistros, sp, titulo,
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
@@ -2005,15 +2016,15 @@ public class MenuPrincipal extends javax.swing.JFrame {
             int ipk = archivo.getMetadata().getCampos().indexOf(campo);
             String valorPk = (ipk >= 0) ? valores[ipk] : "";
             int opcion = JOptionPane.showConfirmDialog(DialogMenuRegistros,
-                "¿Seguro que quiere borrar el registro (" + valorPk + ")?",
-                "Confirmar eliminación",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
-        );
+                    "¿Seguro que quiere borrar el registro (" + valorPk + ")?",
+                    "Confirmar eliminación",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
 
-        if (opcion != JOptionPane.YES_OPTION) {
-            return;
-        }
+            if (opcion != JOptionPane.YES_OPTION) {
+                return;
+            }
 
             archivo.borrarRegistro(offset);
             JOptionPane.showMessageDialog(DialogMenuRegistros, "Registro eliminado correctamente.");
@@ -2121,7 +2132,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return;
         }
 
-                try {
+        try {
             archivo.cambiarPoliticaFit(nueva);
         } catch (ArchivoException ex) {
             JOptionPane.showMessageDialog(DialogMenuArchivo, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -2139,11 +2150,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonCerrarArbolActionPerformed
 
     private void buttonVisualizarArbolBActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarArbolBActionPerformed
-        if (archivo == null) 
+        if (archivo == null) {
             return;
+        }
         Indice indice = elegirIndice();
-        if (indice == null) 
+        if (indice == null) {
             return;
+        }
         try {
             arbolBVista = archivo.getArbol(indice);
             DialogVisualArbolB.setTitle("Árbol B - " + indice.getCampo().getNombre());
@@ -2508,14 +2521,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error al exportar", JOptionPane.ERROR_MESSAGE);
         }
     }
-    
+
     private java.util.List<String[]> obtenerTodasLasFilasDeBusqueda() throws Metadata.ArchivoException {
         if (ultimaBusqueda == null || ultimaBusqueda.offsets == null) {
             return new java.util.ArrayList<>();
         }
         return archivo.leerRegistrosPorOffsets(ultimaBusqueda.offsets);
     }
-    
+
     private void actualizarEtiquetasCamposCruce() {
         if (archivo != null && comboBoxCampoBase.getSelectedItem() != null) {
             Campo cBase = archivo.getMetadata().buscarCampo(comboBoxCampoBase.getSelectedItem().toString());
@@ -2669,23 +2682,25 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return archivo.getMetadata().getIndices().get(fila);
     }
-    
-    private Indice elegirIndice(){
+
+    private Indice elegirIndice() {
         java.util.ArrayList<Indice> indices = archivo.getMetadata().getIndices();
         if (indices.isEmpty()) {
             JOptionPane.showMessageDialog(DialogMenuRegistros, "El archivo no tiene índices.", "Aviso", JOptionPane.WARNING_MESSAGE);
             return null;
         }
-        if(indices.size() == 1){
+        if (indices.size() == 1) {
             JOptionPane.showMessageDialog(DialogMenuRegistros, "El archivo solamente tiene un indice.\nMostrando el indice: " + indices.get(0).getCampo().getNombre(), "Visualizacion ArbolB", JOptionPane.WARNING_MESSAGE);
             return indices.get(0);
         }
         JComboBox<String> combo = new JComboBox<>();
-        for(Indice indice : indices)
+        for (Indice indice : indices) {
             combo.addItem(indice.getCampo().getNombre());
+        }
         int op = JOptionPane.showConfirmDialog(DialogMenuRegistros, combo, "Indice a visualizar", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if(op != JOptionPane.OK_OPTION)
+        if (op != JOptionPane.OK_OPTION) {
             return null;
+        }
         return indices.get(combo.getSelectedIndex());
     }
 
@@ -2738,6 +2753,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
             jTreeArbolB.expandPath(new TreePath(hijo.getPath()));
         }
         javax.swing.SwingUtilities.invokeLater(() -> jTreeArbolB.scrollRowToVisible(0));
+    }
+
+    //Crear y Abrir solo se pueden usar cuando no hay un archivo abierto
+    private void actualizarBotonesArchivo() {
+        boolean hayArchivo = archivo != null;
+        buttonCrearArchivo1.setEnabled(!hayArchivo);
+        buttonListarArchivo1.setEnabled(!hayArchivo);
     }
 
     public static void main(String args[]) {
