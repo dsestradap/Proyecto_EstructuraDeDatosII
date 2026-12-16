@@ -1,9 +1,9 @@
 package Metadata;
 
 public class Indice {
-    Campo campo;            
-    int ordenArbol;                        
-    String nombreArchivo; 
+    Campo campo; // campo que se indexa     
+    int ordenArbol; //orden del arbol B                   
+    String nombreArchivo; //archivo .idx
 
     public Indice(Campo campo, int ordenArbol, String nombreArchivo) {
         this.campo = campo;

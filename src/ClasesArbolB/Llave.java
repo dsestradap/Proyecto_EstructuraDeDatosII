@@ -1,8 +1,8 @@
 package ClasesArbolB;
 
 public class Llave {
-    String valor; 
-    int offset;
+    String valor; //valor del campo indexado
+    int offset; //posicion en bytes de registro
 
     public Llave(String valor, int offset) {
         this.valor = valor;
