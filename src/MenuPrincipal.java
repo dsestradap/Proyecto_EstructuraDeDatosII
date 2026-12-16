@@ -2592,10 +2592,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 // Caso 2: La tabla tiene activo el resultado de una búsqueda
             } else if (modoBusqueda && ultimaBusqueda != null) {
                 origenTexto = "resultado de búsqueda";
-                java.util.List<String[]> filasBusqueda = obtenerTodasLasFilasDeBusqueda();
                 exportados = esExcel
-                        ? archivo.exportarBusquedaExcel(destino, filasBusqueda)
-                        : archivo.exportarBusquedaJSON(destino, filasBusqueda);
+                        ? archivo.exportarBusquedaExcel(destino, ultimaBusqueda.offsets)
+                        : archivo.exportarBusquedaJSON(destino, ultimaBusqueda.offsets);
 
                 // Caso 3: Vista normal del archivo completo
             } else {
@@ -2618,12 +2617,6 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }
 
-    private java.util.List<String[]> obtenerTodasLasFilasDeBusqueda() throws Metadata.ArchivoException {
-        if (ultimaBusqueda == null || ultimaBusqueda.offsets == null) {
-            return new java.util.ArrayList<>();
-        }
-        return archivo.leerRegistrosPorOffsets(ultimaBusqueda.offsets);
-    }
     //Actualiza los textos que muestran el nombre y tipo de campo elegido en cada combo del dialogo del cruce
     private void actualizarEtiquetasCamposCruce() {
         if (archivo != null && comboBoxCampoBase.getSelectedItem() != null) {
