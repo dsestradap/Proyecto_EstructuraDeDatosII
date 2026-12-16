@@ -1396,27 +1396,43 @@ public class Archivo {
         return carpeta.resolve(indice.getNombreArchivo()).toFile();
     }
 
+    //Reordena el avail list en el .dat segun la politica actual de la metadata.
+    //Se llama al abrir un archivo (por si su lista quedo en otro orden) y al cambiar 
+    //la politica. Si el archivo aun no existe, no hay lista que reordenar.
     private void reordenarAvailList() throws ArchivoException {
+        //Archivo recien creado: todavia no hay .dat, asi qeu no hay huecos
         if (!Files.exists(rutaDat())) {
             return;
         }
-        boolean cambio;
+        boolean cambio; //true si reordenar() modifico puntero o la cabeza
+        //Se abre el .dat en lecturas y escritura: try-with-resources lo cierra solo
         try (RandomAccessFile raf = abrirDat("rw")) {
             cambio = new AvailList(raf, metadata).reordenar();
         } catch (IOException e) {
             throw new ArchivoException("Error de disco al reordenar el avail list: " + e.getMessage());
         }
+        //Si cambio el orden, la cabeza de la lista pudo cambiar: se guarda en el encabezado
+        //del archivo. Se hace despues de cerrar el raf de arriva.
+        //Si no hubo cambios, no se escribe nada.
         if (cambio) {
             persistirEncabezado();
         }
     }
 
+    //Cambia la politica de ubicacion del archivo abierto.La lista se reordena de inmediato,
+    //porque cada politica necesita un orden distinto para que la busqueda funcione bien. 
     public void cambiarPoliticaFit(ContenidoMetadata.PoliticaFit nueva) throws ArchivoException {
+        //Cambia la politica en la metadata (en memoria)
         metadata.setPoliticaFit(nueva);
+        //Reacomoda los hueco del .dat para la nueva politica
         reordenarAvailList();
+        //Guarda la politica nueva en el encabezado del .dat. Se hace siempre (aunque la lista
+        //ya estuviera en orden), porque la politica misma cambio.
         if (Files.exists(rutaDat())) {
             persistirEncabezado();
         }
+        //Marca el archivo con cambios pendientes para que "Guardar" y la pregunta
+        //al salir lo tomen en cuenta
         marcarCambios();
     }
 
@@ -1514,6 +1530,11 @@ public class Archivo {
         return filas.size();
     }
 
+    /**
+     * Recorre todo el archivo de datos y devuelve todos sus registros, uno por fila. 
+     * Cada fila es un arreglo con un valor por campo. Si el .dat todavia no existe, devuelve
+     * una lista vacia. Se usa para exportar a CSV/JSON.
+     */
     private java.util.List<String[]> recolectarTodosLosRegistros() throws ArchivoException {
         java.util.List<String[]> filas = new ArrayList<>();
         if (!Files.exists(rutaDat())) {
@@ -1530,6 +1551,12 @@ public class Archivo {
         return filas;
     }
 
+    /**
+     * Ejecuta el cure entre este archivo y 'otro' y junta todas las filas resultantes
+     * en una sola lista. El cruce se calcula por paginas de 500 registros, avanzando
+     * con un cursor hasta que no quede mas (-1).Si incluirSinCoincidencia es true, 
+     * tambien se incluyen los registros que no encontracon pareja en el otro archivo.
+     */
     private java.util.List<String[]> recolectarTodasLasFilasCruce(Archivo otro, Campo propio, Campo ajeno,
             boolean incluirSinCoincidencia) throws ArchivoException {
         java.util.List<String[]> filas = new ArrayList<>();
@@ -1542,6 +1569,12 @@ public class Archivo {
         return filas;
     }
 
+    /**
+     * Arma las columnas del resultado de un cruce: primero los campode este archivo
+     * y despues del otro archivo. Si un nombre de campo se repite (sin importar mayusculas),
+     * al del otro archivo se le agrega como sufijo el nombre de ese archivo. Llena las listas
+     * de encabezados y de tipos recibidas.  
+     */
     private void construirEsquemaCruce(Archivo otro, java.util.List<String> encabezados,
             java.util.List<Campo.Tipo> tipos) {
         java.util.Set<String> usados = new java.util.HashSet<>();
@@ -1566,6 +1599,11 @@ public class Archivo {
         }
     }
 
+    /**
+     * Escribe un archivo CSV en UTF-8 con una linea de encabezados y una linea 
+     * por cada fila. Agrega el BOM al inicio para que Excel muestre bien las tildes
+     * y la 'ñ'. Los valores se recortan y las celdas vacias o faltantes quedan en blanco. 
+     */
     private static void escribirCsv(File destino, java.util.List<String> encabezados,
             java.util.List<String[]> filas) throws ArchivoException {
         try (java.io.BufferedWriter bw = Files.newBufferedWriter(
@@ -1599,6 +1637,11 @@ public class Archivo {
         }
     }
 
+    /**
+     * Prepara un valor para ponerlo en una celda CSV. Si contiene coma, comillas o 
+     * salto de linea, lo encierra entre comillas y duplica las comillas internas.
+     * Un valor null se convierte en texto vacio.
+     */
     private static String escaparCsv(String val) {
         if (val == null) {
             return "";
@@ -1609,6 +1652,10 @@ public class Archivo {
         return val;
     }
 
+    /**
+     * Escribe un archivo JSON en UTF-8: un arreglo de objetos, uno por fila, donde cada clave
+     * es el nombre de la columna. El valor se escribe segun el tipo de campo.
+     */
     private static void escribirJson(File destino, java.util.List<String> encabezados,
             java.util.List<Campo.Tipo> tipos, java.util.List<String[]> filas) throws ArchivoException {
         try (java.io.BufferedWriter bw = Files.newBufferedWriter(
@@ -1637,6 +1684,11 @@ public class Archivo {
         }
     }
 
+    /**
+     * Convierte un valor de texto a su forma en JSON segun el tipo del campo. Vacio pasa a null; los numeros
+     * validos y los booleanos reconocidos se escriben sin comillas; todo lo demas se escribe como texto entre 
+     * comillas.
+     */
     private static String formatearValorJson(String val, Campo.Tipo tipo) {
         if (val.isEmpty()) {
             return "null";
@@ -1659,6 +1711,11 @@ public class Archivo {
         return "\"" + escaparJson(val) + "\"";
     }
 
+    /**
+     * Escapa un texto para que sea valido dentro de una cadena JSON: comillas, barra
+     * invertida y caracteres especiales (salto de linea, tabulacion, etc.). Los demas 
+     * caracteres de control se escriben en formato unicode .
+     */
     private static String escaparJson(String s) {
         StringBuilder sb = new StringBuilder(s.length() + 8);
         for (int i = 0; i < s.length(); i++) {
@@ -1696,6 +1753,11 @@ public class Archivo {
         return sb.toString();
     }
 
+    /**
+     * Lee varios registros a partir de una lista de offsets (por ejemplo, los 
+     * que devolvio una busqueda por indice) y los devuelve en el mismo orden. Si 
+     * la lista es null o esta vacia, o el .dat no existe, devuelve una lisat vacia.
+     */
     public java.util.List<String[]> leerRegistrosPorOffsets(java.util.List<Integer> offsets) throws ArchivoException {
         java.util.List<String[]> filas = new ArrayList<>();
         if (offsets == null || offsets.isEmpty() || !Files.exists(rutaDat())) {
