@@ -1337,29 +1337,30 @@ public class MenuPrincipal extends javax.swing.JFrame {
     private void buttonSalirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirActionPerformed
         DialogMenuCampos.dispose();
     }//GEN-LAST:event_buttonSalirActionPerformed
-
+    //Boton crear, pide el nombre y la carpeta, politica fit y crea un archico nuevo sin campos
     private void buttonCrearArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCrearArchivo1ActionPerformed
-        if (!confirmarCambios()) {
+        if (!confirmarCambios()) {//si hay cambios sin guardar pregunta antes de reemplazar
             return;
         }
         javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
         if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
-            return;
+            return;//cancelo
         }
-        java.io.File f = fc.getSelectedFile().getAbsoluteFile();
+        java.io.File f = fc.getSelectedFile().getAbsoluteFile();//carpeta y nombre elegidos
 
+        //la politica de reutilizacon de huecos se elige al crear
         ContenidoMetadata.PoliticaFit politica = elegirPolitica(ContenidoMetadata.PoliticaFit.FIRSTFIT);
         if (politica == null) {
-            return;
+            return;//cancelo
         }
         try {
             archivo = Archivo.crear(f.getParentFile(), quitarExtension(f.getName()));
         } catch (ArchivoException ex) {
-            mostrarError(ex.getMessage());
+            mostrarError(ex.getMessage());//nombre invalido, carpeta inexistente o archivo ya existente
             return;
         }
-        archivo.getMetadata().setPoliticaFit(politica);
-        actualizarBotonesArchivo();
+        archivo.getMetadata().setPoliticaFit(politica);//se guarda en la metadata
+        actualizarBotonesArchivo(); //con archivo abierto, crear y abrir estan desabilitados
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo creado: " + archivo.getMetadata().getNombreArchivo() + "\nPolítica: " + archivo.getMetadata().getPoliticaFit() + "\nAhora agregue campos desde el Menú Campos.");
     }//GEN-LAST:event_buttonCrearArchivo1ActionPerformed
 
@@ -1382,6 +1383,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Archivo abierto: " + archivo.getMetadata().getNombreArchivo());
     }//GEN-LAST:event_buttonListarArchivo1ActionPerformed
 
+    //Guarda el archivo
     private void buttonGuardarArchivo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonGuardarArchivo1ActionPerformed
         if (archivo == null) {
             JOptionPane.showMessageDialog(DialogMenuArchivo, "No hay archivo abierto.", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -1413,6 +1415,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         actualizarLongitudMax();
     }//GEN-LAST:event_comboBoxTipoCampoActionPerformed
 
+    //Abre el formulario para agregar un campo nuevo con los datos en blanco
     private void buttonAgregarCampo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAgregarCampo1ActionPerformed
         txtFieldNombreCampo.setText("");
         comboBoxTipoCampo.setSelectedIndex(0);
@@ -1420,9 +1423,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
         txtFieldValorDefectoCampos.setText("");
         EnumTexto.setText("");
         checkBoxLlavePrimCampo.setSelected(false);
+        //la llave primaria solo se puede maracr si el archivo no tiene una
         checkBoxLlavePrimCampo.setEnabled(archivo.getMetadata().getLlavePrimaria() == null);
         checkBoxObligatorioCampo.setSelected(false);
-
+        
+        //muestra la longitud maxima o opciones de enum del tipo elegido
         actualizarLongitudMax();
 
         DialogAgregarCampos.pack();
@@ -1430,10 +1435,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogAgregarCampos.setVisible(true);
     }//GEN-LAST:event_buttonAgregarCampo1ActionPerformed
 
+    //Crea el campo con los datos del formulario y lo agrega a metadata
+    //Si hay un error muestra el mensaje y deja el formulario abierto para corregirlo
     private void buttonAceptarAgregarCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAceptarAgregarCampoActionPerformed
+        //Lee datos del formulario
         String nombre = txtFieldNombreCampo.getText().trim();
         Campo.Tipo tipo = Campo.Tipo.valueOf(((String) comboBoxTipoCampo.getSelectedItem()).toUpperCase());
         int longitud = 0;
+        //campos de texto necesitan long maxima
         if (tipo == Campo.Tipo.TEXTO) {
             try {
                 longitud = Integer.parseInt(txtFieldLonMaxCampo.getText());
@@ -1442,6 +1451,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 return;
             }
         }
+        //los campos enum necesitan opciones
         ArrayList<String> opciones = new ArrayList<>();
         if (tipo == Campo.Tipo.ENUM) {
             for (String linea : EnumTexto.getText().split(",")) {
@@ -1458,11 +1468,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
         if (valorDefecto.isEmpty()) {
             valorDefecto = null;
         }
-
+        
+        // la metadata valida el campo y lo agrega
         Campo campoAgregar = new Campo(nombre, longitud, tipo, checkBoxObligatorioCampo.isSelected(), valorDefecto);
         campoAgregar.setOpciones(opciones);
         String mensaje = archivo.getMetadata().agregarCampo(campoAgregar, checkBoxLlavePrimCampo.isSelected());
-
+        
+        //muestra el resultado
         JOptionPane.showMessageDialog(DialogAgregarCampos, mensaje);
         if (!ContenidoMetadata.esError(mensaje)) {
             archivo.marcarCambios();
@@ -1471,15 +1483,20 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_buttonAceptarAgregarCampoActionPerformed
 
+    //Cambia el nombre del campo seleccionado
+    //Modifica solo la metadata
     private void buttonRenombrarCampo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonRenombrarCampo1ActionPerformed
         Campo campo = campoSeleccionado();
         if (campo == null) {
             return;
         }
+        //nombre nuevo
         String nombreNuevo = JOptionPane.showInputDialog(DialogMenuCampos, "Ingrese el nombre nuevo para el campo " + campo.getNombre() + ": ", "Renombrar Campo", JOptionPane.INFORMATION_MESSAGE);
         if (nombreNuevo != null) {
+            //metadata valida el nomrbre
             String mensaje = archivo.getMetadata().renombrarCampo(campo, nombreNuevo);
             JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
+            //marca el archivo con cambios y actualiza la tabla
             if (!ContenidoMetadata.esError(mensaje)) {
                 archivo.marcarCambios();
                 refreshTablaCampos();
@@ -1487,36 +1504,43 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_buttonRenombrarCampo1ActionPerformed
 
+    //Borra el camp seleccionado
+    //Rechaza la llave primaria, si este tiene indice o llave foranea se eliminan
     private void buttonBorrarCampo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBorrarCampo1ActionPerformed
-        //HACER VERIFICACION QUE EXISTAN CAMPOS??
         Campo campo = campoSeleccionado();
         if (campo == null) {
             return;
         }
+        //confirma antes de borrar
         int respuesta = JOptionPane.showConfirmDialog(DialogMenuCampos, "¿Desea borrar el campo: " + campo.getNombre() + "?", "Confirmar Borrar", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
         if (respuesta != JOptionPane.YES_OPTION) {
             return;
         }
         String mensaje = archivo.getMetadata().borrarCampo(campo);
         JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
+        //si salio bien marca el archivo con cambios y actualiza la tabla
         if (!ContenidoMetadata.esError(mensaje)) {
             archivo.marcarCambios();
             refreshTablaCampos();
         }
     }//GEN-LAST:event_buttonBorrarCampo1ActionPerformed
 
+    //Reduce la longitud maxima del campo de texto seleccionado
+    //La longitud debe ser menor y el valor defecto debe caber ene lla
     private void buttonRecudirLong1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonRecudirLong1ActionPerformed
         Campo campo = campoSeleccionado();
         if (campo == null) {
             return;
         }
+        //si no es texto
         if (campo.getTipo() != Campo.Tipo.TEXTO) {
             JOptionPane.showMessageDialog(DialogMenuCampos, "Solo los campos de texto tienen longitud máxima.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        //longitud nueva
         String strLongMax = JOptionPane.showInputDialog(DialogMenuCampos, "Ingrese la nueva longitud máxima de " + campo.getNombre() + ": ", "Nueva Longitud Máxima", JOptionPane.INFORMATION_MESSAGE);
         if (strLongMax == null) {
-            return;
+            return;//cancelar
         }
         int nuevaLongitud;
         try {
@@ -1525,15 +1549,18 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuCampos, "Longitud nueva invalida.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        //Se valida la longitud nueva
         String mensaje = archivo.getMetadata().reducirLongitud(campo, nuevaLongitud);
         JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
-        if (!ContenidoMetadata.esError(mensaje)) {
+        if (!ContenidoMetadata.esError(mensaje)) { //marcar cambios
             archivo.marcarCambios();
             refreshTablaCampos();
         }
 
     }//GEN-LAST:event_buttonRecudirLong1ActionPerformed
 
+    //Cambia el orden del arbol B del indice seleccionado
+    //Orden nuevo queda en la metadata, hay que reconstruir para aplciar
     private void buttonCambiarOrIndiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCambiarOrIndiceActionPerformed
         Indice indice = indiceSeleccionado();
         if (indice == null) {
@@ -1550,19 +1577,23 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuIndices, "El orden debe ser un numero entero.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        //se valida el orden y lo guarda en el indice
         String mensaje = archivo.getMetadata().cambiarOrdenIndice(indice.getCampo(), orden);
         JOptionPane.showMessageDialog(DialogMenuIndices, mensaje);
+        //si salio bien marca el archivo con cambios y actualiza
         if (!ContenidoMetadata.esError(mensaje)) {
             archivo.marcarCambios();
             refreshTablaIndices();
         }
     }//GEN-LAST:event_buttonCambiarOrIndiceActionPerformed
 
+    //abre menu de indices con la lista de los indices
     private void buttonMenuIndicesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonMenuIndicesActionPerformed
         if (archivo == null) {
             JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        //lena la tabla y muestra el menu
         refreshTablaIndices();
         DialogMenuIndices.pack();
         DialogMenuIndices.setLocationRelativeTo(this);
@@ -1570,23 +1601,27 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuIndices.setVisible(true);
     }//GEN-LAST:event_buttonMenuIndicesActionPerformed
 
+    //Crea un indice par aun campo que no tiene
+    //Pide el campo y el orden del arbolB (por defecto 6)
     private void buttonCrearIndiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCrearIndiceActionPerformed
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         ArrayList<Campo> sinIndice = new ArrayList<>();
         for (int i = 0; i < campos.size(); i++) {
             if (archivo.getMetadata().getIndicePorCampo(campos.get(i)) == null) {
-                sinIndice.add(campos.get(i));
+                sinIndice.add(campos.get(i)); //arma la lista de campos sin indice
             }
         }
         if (sinIndice.isEmpty()) {
             JOptionPane.showMessageDialog(DialogMenuIndices, "Todos los campos ya tienen un indice", "Error", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        //campo a indexar
         Campo campo = (Campo) JOptionPane.showInputDialog(DialogMenuIndices, "Campo a indexar:", "Crear Indice", JOptionPane.QUESTION_MESSAGE, null, sinIndice.toArray(new Campo[0]), sinIndice.get(0));
         if (campo == null) {
             return;
         }
-
+        
+        //orden del arbol
         String strOrden = JOptionPane.showInputDialog(DialogMenuIndices, "Orden del arbol B:", String.valueOf(ContenidoMetadata.ORDEN_DEFECTO));
         if (strOrden == null) {
             return;
@@ -1598,33 +1633,39 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuIndices, "El orden debe ser un numero entero.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        //validar el orden
         String mensajerErr = archivo.getMetadata().crearIndice(campo, orden);
         JOptionPane.showMessageDialog(DialogMenuIndices, mensajerErr);
-        if (!ContenidoMetadata.esError(mensajerErr)) {
+        if (!ContenidoMetadata.esError(mensajerErr)) { //marcar cambios y actualizar tabla
             archivo.marcarCambios();
             refreshTablaIndices();
         }
 
     }//GEN-LAST:event_buttonCrearIndiceActionPerformed
-
+    
+    //borra el indice seleccionado en la tabla
+    //el indice de la llave primaria no se puede borrar
     private void buttonBorrarIndiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBorrarIndiceActionPerformed
         Indice indice = indiceSeleccionado();
         if (indice == null) {
             return;
         }
+        //confirmar eliminacion
         int respuesta = JOptionPane.showConfirmDialog(DialogMenuIndices, "¿Desea borrar el índice de " + indice.getCampo().getNombre() + "?", "Borrar Indice", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
         if (respuesta != JOptionPane.YES_OPTION) {
             return;
         }
-
+        
+        //metadata quita el indice, el .idx se borra de disco al guardar
         String mensaje = archivo.getMetadata().borrarIndice(indice);
         JOptionPane.showMessageDialog(DialogMenuIndices, mensaje);
-        if (!ContenidoMetadata.esError(mensaje)) {
+        if (!ContenidoMetadata.esError(mensaje)) { //marcar cambios y actualizar tabla
             archivo.marcarCambios();
             refreshTablaIndices();
         }
     }//GEN-LAST:event_buttonBorrarIndiceActionPerformed
 
+    //cierra menu indices
     private void buttonSalirMenuIndicesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSalirMenuIndicesActionPerformed
         DialogMenuIndices.dispose();
     }//GEN-LAST:event_buttonSalirMenuIndicesActionPerformed
@@ -1887,24 +1928,27 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuRegistros.dispose();
     }//GEN-LAST:event_buttonSalirRegistrosActionPerformed
 
+    //Boton que abre el menu registros, valida que el archivo este listo, guarda y muestra el listado de registros
     private void buttonAbrirMenuRegistrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAbrirMenuRegistrosActionPerformed
         if (archivo == null) {
             JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        //sin campos y sin llave primaria no se puede guardar ningun registro
         if (archivo.getMetadata().getCampos().isEmpty() || archivo.getMetadata().getLlavePrimaria() == null) {
             JOptionPane.showMessageDialog(this, "Defina los campos y la llave primaria antes de gestionar registros.", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        //los registros se escriben directo en el .dat, asi que el archivo debe existir y estar guardado
         if (!Files.exists(archivo.rutaDat()) || archivo.hayCambios()) {
             if (!guardarArchivo()) {
-                return;
+                return;//fallo el guardado, no se abre el menu
             }
         }
 
         txtFieldBusqueda.setText("");
-        configurarColumnasTablaRegistros();
-        iniciarListadoPaginado();
+        configurarColumnasTablaRegistros(); //columnas = campos del archivo
+        iniciarListadoPaginado(); //muestra la primera pagina
 
         DialogMenuRegistros.pack();
         DialogMenuRegistros.setLocationRelativeTo(this);
@@ -1929,23 +1973,26 @@ public class MenuPrincipal extends javax.swing.JFrame {
             cargarPaginaActual();
         }
     }//GEN-LAST:event_buttonSiguienteActionPerformed
-
+    
+    //Pide campo, tipo y valores, ejecuta la busqueda y muestra las metricas
     private void buttonBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonBuscarActionPerformed
         if (archivo == null) {
             return;
         }
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         Campo pk = archivo.getMetadata().getLlavePrimaria();
-
-        JComboBox<Campo> comboCampo = new JComboBox<>(campos.toArray(new Campo[0]));
+        
+        //ventana de busqueda
+        JComboBox<Campo> comboCampo = new JComboBox<>(campos.toArray(new Campo[0]));//campo donde se busca
         if (pk != null) {
-            comboCampo.setSelectedItem(pk);
+            comboCampo.setSelectedItem(pk);//por defecto la llave primaria
         }
         JComboBox<String> comboTipo = new JComboBox<>(new String[]{"Exacta", "Por Rango"});
-        JTextField txtDesde = new JTextField(txtFieldBusqueda.getText().trim(), 16);
-        JTextField txtHasta = new JTextField(16);
-        txtHasta.setEnabled(false);
+        JTextField txtDesde = new JTextField(txtFieldBusqueda.getText().trim(), 16);//valor exacto o inicio del rango
+        JTextField txtHasta = new JTextField(16); //fin del rango
+        txtHasta.setEnabled(false); //hasta solo se usa en busqueda por rango
 
+        //al cambiar el tipo se activa o desactiva la caja hasta
         comboTipo.addActionListener(e -> {
             boolean rango = comboTipo.getSelectedIndex() == 1;
             txtHasta.setEnabled(rango);
@@ -1967,36 +2014,39 @@ public class MenuPrincipal extends javax.swing.JFrame {
         int op = JOptionPane.showConfirmDialog(DialogMenuRegistros, panel, "Buscar Registros",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (op != JOptionPane.OK_OPTION) {
-            return;
+            return;//cancelo
         }
 
         Campo campo = (Campo) comboCampo.getSelectedItem();
         boolean esRango = comboTipo.getSelectedIndex() == 1;
-        txtFieldBusqueda.setText(txtDesde.getText().trim());
+        txtFieldBusqueda.setText(txtDesde.getText().trim()); //recuerda lo escrito para la proxima busqueda
 
         try {
+            //el archivo decide si utiliza el indice o secuencial
             Busqueda b = esRango
                     ? archivo.buscarPorRango(campo, txtDesde.getText(), txtHasta.getText())
                     : archivo.buscarPorCampo(campo, txtDesde.getText());
 
-            if (modoCruce) {
+            if (modoCruce) { //si la talba esta mostrando un cruce vuelve a las columnas normales
                 modoCruce = false;
                 archivoCruce = null;
                 configurarColumnasTablaRegistros();
             }
 
+            //la tabla pasa a mostrar los resultados, desde la primera pagina
             modoBusqueda = true;
             ultimaBusqueda = b;
             paginaActual = 0;
             cargarPaginaActual();
-
+            
+            //metricas, con indice se visitan nodos en el arbol, sin indice se leen registros del disco
             String metodo = b.usoIndice ? "Índice Árbol B" : "Secuencial";
             JOptionPane.showMessageDialog(DialogMenuRegistros,
                     "Resultados encontrados: " + b.offsets.size()
                     + "\nMétodo: " + metodo
                     + "\nRegistros leídos: " + b.registrosLeidos
                     + "\nNodos visitados: " + b.nodosVisitados
-                    + "\nTiempo: " + String.format("%.3f", b.tiempoMs) + " ms (" + b.tiempoNs + " ns)",
+                    + "\nTiempo: " + String.format("%.3f", b.tiempoMs) + " ms (" + b.tiempoNs + " ns)", //3 decimales
                     "Métricas de Búsqueda", JOptionPane.INFORMATION_MESSAGE);
         } catch (ArchivoException ex) {
             JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -2115,6 +2165,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         iniciarListadoPaginado();
     }//GEN-LAST:event_buttonListarActionPerformed
 
+    //Lee un csv y lo inserta fila por fila, mostrando cuales entraron y cuales fallaron
     private void buttonCargarRegistroPruebaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCargarRegistroPruebaActionPerformed
         if (archivo == null) {
             return;
@@ -2122,30 +2173,34 @@ public class MenuPrincipal extends javax.swing.JFrame {
         javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
         fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Archivos CSV", "csv"));
         if (fc.showOpenDialog(DialogMenuRegistros) != javax.swing.JFileChooser.APPROVE_OPTION) {
-            return;
+            return; //cancelo
         }
-        long t0 = System.nanoTime();
+        long t0 = System.nanoTime(); //inicio del cronometro para mostrar cuanto tardo la carga
+        //cursor de espera mientras carga
         DialogMenuRegistros.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
         try {
             Metadata.ResumenCarga r = archivo.cargarCSV(fc.getSelectedFile());
+            //mensaje con resumen
             String msg = "Insertados: " + r.insertados
                     + "\nRechazados: " + r.rechazados
                     + "\nTiempo: " + String.format("%.2f", (System.nanoTime() - t0) / 1_000_000_000.0) + " s";
             if (!r.errores.isEmpty()) {
                 msg += "\n\nPrimeros errores:";
-                for (int i = 0; i < Math.min(10, r.errores.size()); i++) {
+                for (int i = 0; i < Math.min(10, r.errores.size()); i++) { //primeros 10 errores
                     msg += "\n" + r.errores.get(i);
                 }
             }
+            //advertencia si hubo filas rechazadas
             JOptionPane.showMessageDialog(DialogMenuRegistros, msg, "Carga de registros",
                     r.rechazados == 0 ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
         } catch (ArchivoException ex) {
+            //error que impidio la carga completa
             JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         } finally {
-            DialogMenuRegistros.setCursor(java.awt.Cursor.getDefaultCursor());
+            DialogMenuRegistros.setCursor(java.awt.Cursor.getDefaultCursor());//restaura cursor
         }
         txtFieldBusqueda.setText("");
-        iniciarListadoPaginado();
+        iniciarListadoPaginado();//refresca la tabla con registros cargados
     }//GEN-LAST:event_buttonCargarRegistroPruebaActionPerformed
 
     private void buttonAnteriorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAnteriorActionPerformed
@@ -2155,49 +2210,55 @@ public class MenuPrincipal extends javax.swing.JFrame {
         paginaActual--;
         cargarPaginaActual();
     }//GEN-LAST:event_buttonAnteriorActionPerformed
-
+    
+    //Cambia la politica fit del archivo abierto
     private void buttonPoliticaFitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonPoliticaFitActionPerformed
         if (archivo == null) {
             return;
         }
+        //el combo en la politica actual
         ContenidoMetadata m = archivo.getMetadata();
         ContenidoMetadata.PoliticaFit nueva = elegirPolitica(m.getPoliticaFit());
         if (nueva == null || nueva == m.getPoliticaFit()) {
-            return;
+            return; //cancelo o se eligio la misma
         }
 
         try {
-            archivo.cambiarPoliticaFit(nueva);
+            archivo.cambiarPoliticaFit(nueva);//archivo aplica la nueva politica
         } catch (ArchivoException ex) {
             JOptionPane.showMessageDialog(DialogMenuArchivo, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
         JOptionPane.showMessageDialog(DialogMenuArchivo, "Política cambiada a " + nueva);
     }//GEN-LAST:event_buttonPoliticaFitActionPerformed
-
+    
+    //Dispara al abrir la flecha del arbol, cargando sus hijos reales
     private void jTreeArbolBTreeExpanded(javax.swing.event.TreeExpansionEvent evt) {//GEN-FIRST:event_jTreeArbolBTreeExpanded
+        //el utlimo componete del camino es el nodo que se acaba de abrir
         cargarHijos((DefaultMutableTreeNode) evt.getPath().getLastPathComponent());
     }//GEN-LAST:event_jTreeArbolBTreeExpanded
-
+   
+    //cerrar ventana del arbolB
     private void jButtonCerrarArbolActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCerrarArbolActionPerformed
         DialogVisualArbolB.dispose();
     }//GEN-LAST:event_jButtonCerrarArbolActionPerformed
 
+    //Elige un indice y abre la ventana con el arbol
     private void buttonVisualizarArbolBActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonVisualizarArbolBActionPerformed
         if (archivo == null) {
             return;
         }
-        Indice indice = elegirIndice();
+        Indice indice = elegirIndice(); //elegir indice
         if (indice == null) {
-            return;
+            return; //cancelo o no hay indices
         }
         try {
-            arbolBVista = archivo.getArbol(indice);
+            arbolBVista = archivo.getArbol(indice); //arbol cargado (se crea vacio)
             DialogVisualArbolB.setTitle("Árbol B - " + indice.getCampo().getNombre());
-            refreshVistaArbol();
+            refreshVistaArbol(); //dibuja la raiz con los primeros niveles abeirtos
             labelIndiceMostrandoVisualArbolB.setText("Indice: " + indice.getCampo().getNombre());
-            DialogVisualArbolB.pack();
-            DialogVisualArbolB.setLocationRelativeTo(this);
+            DialogVisualArbolB.pack(); //ajusta el tamano de la ventana a su contenido
+            DialogVisualArbolB.setLocationRelativeTo(this); // se centra despues de tener su tamano
             DialogVisualArbolB.setVisible(true);
         } catch (ArchivoException ex) {
             JOptionPane.showMessageDialog(DialogMenuIndices, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
