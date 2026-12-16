@@ -1,15 +1,18 @@
 package Visualizaciones;
-import ClasesArbolB.ArbolB;
 import ClasesArbolB.NodoB;
 public class ItemArbol {
-    private NodoB nodo;
-    private int nivel;
+    private NodoB nodo; //nodo del arbol que represetna la linea
+    private int nivel; //profundidad del nodo, 0 en raiz
 
     public ItemArbol(NodoB nodo, int nivel) {
         this.nodo = nodo;
         this.nivel = nivel;
     }
     
+    /*
+    Texto que se muestra en el JTree, ejemplo: Nivel 1: { 23 | 34 }
+    Agrega (hoja) si es hoja
+    */
     @Override
     public String toString(){
         String llaves = "";

@@ -28,22 +28,25 @@ import com.toedter.calendar.JDateChooser;
 
 public class MenuPrincipal extends javax.swing.JFrame {
 
-    private Archivo archivo;
-    private ArbolB arbolBVista;
+    private Archivo archivo; //archivo abierto en el momento, null si no hay
+    private ArbolB arbolBVista; //arbol que muesta la ventana de visualizacion del arbol b
 
-    private static final int TAM_PAGINA = 10;
-    private final ArrayList<Long> cursoresPagina = new ArrayList<>();
-    private int paginaActual = 0;
-    private long siguienteCursor = -1L;
-    private boolean modoBusqueda = false;
-    private boolean modoCruce = false;
-    private Archivo archivoCruce = null;
-    private Archivo archivoCruceTemporal = null;
-    private Campo campoPropioCruce = null;
-    private Campo campoAjenoCruce = null;
-    private boolean incluirSinCoincidenciaCruce = false;
-    private Busqueda ultimaBusqueda = null;
-    private int totalFilasCruce = 0;
+    private static final int TAM_PAGINA = 10; //filas que se muestran por pagina en la tabla de registro
+    
+    private final ArrayList<Long> cursoresPagina = new ArrayList<>();// posición del .dat donde empieza cada página
+    private int paginaActual = 0; //numero de la pagina que se ve
+    private long siguienteCursor = -1L; //posicion donde empieza la pagina siguiente
+    
+    private boolean modoBusqueda = false;//true si la tabla muestra los resultados de una busqueda
+    private boolean modoCruce = false;//true si la tabla muesra el resultado de un cruce de archivos
+    private Busqueda ultimaBusqueda = null; //resultado de la ultima busqueda
+    
+    private Archivo archivoCruce = null; //segundo archivo del cruce que se esta mostrando
+    private Archivo archivoCruceTemporal = null; //seugnod archivo cruce antes de confirmar
+    private Campo campoPropioCruce = null; // campo del archivo abierto que se usa para cruzar
+    private Campo campoAjenoCruce = null; //campo del segundo archivo que se usa para cruzar
+    private boolean incluirSinCoincidenciaCruce = false; //si tambien se muestran los registros que no tengan pareja
+    private int totalFilasCruce = 0; //total de filas del cruce
 
     public MenuPrincipal() {
         initComponents();
@@ -56,16 +59,19 @@ public class MenuPrincipal extends javax.swing.JFrame {
         for (javax.swing.JDialog d : dialogos) {
             d.setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         }
+        
+        //columnas de tablas que no se pueden reordenar
         tablaCampos.getTableHeader().setReorderingAllowed(false);
         tablaIndices.getTableHeader().setReorderingAllowed(false);
         jTableRegistros.getTableHeader().setReorderingAllowed(false);
-
+        
+        //modal -> mientras el dialogo esta abierto no se puede usar la venttana de atras
         DialogMenuArchivo.setModal(true);
         DialogMenuCampos.setModal(true);
         DialogAgregarCampos.setModal(true);
         DialogMenuIndices.setModal(true);
         DialogCruzarArchivos.setModal(true);
-        comboBoxTipoCampo.removeItem(" ");
+        comboBoxTipoCampo.removeItem(" "); //quita la opcion vacia del combo de tipos
         actualizarBotonesArchivo();
     }
 
@@ -1235,12 +1241,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuArchivo.setVisible(true);
     }//GEN-LAST:event_buttonAbrirMenuArchivoActionPerformed
 
+    //Abre el menu de campo del archivo abierto, si el registro tiene archivos activos los botones cambian apra que queden deshabilitados
     private void buttonAbrirMenuCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonAbrirMenuCamposActionPerformed
         if (archivo == null) {
             JOptionPane.showMessageDialog(this, "Primero cree o abra un archivo.", "Error", JOptionPane.WARNING_MESSAGE);
             return;
         }
-
+        
+        //los campos solo se pueden modificar mientras el archivo no tenga registros
         boolean editable = !archivo.getMetadata().tieneRegistrosActivos();
         buttonAgregarCampo1.setEnabled(editable);
         buttonRenombrarCampo1.setEnabled(editable);
@@ -1248,6 +1256,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         buttonRecudirLong1.setEnabled(editable);
         buttonBorrarCampo1.setEnabled(editable);
 
+        //llena la tabla con los cmapos del archivo y muestra el menu
         refreshTablaCampos();
         DialogMenuCampos.pack();
         DialogMenuCampos.setLocationRelativeTo(this);
@@ -1255,21 +1264,29 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DialogMenuCampos.setVisible(true);
     }//GEN-LAST:event_buttonAbrirMenuCamposActionPerformed
 
+    /*
+    Cambia el tipo del campo seleccionado
+    Si el tiepo nuevo es texto, pide la longitud maxima y si es enum pide sus opciones
+    */
     private void buttonCambiarTipo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCambiarTipo1ActionPerformed
+        //campo de la fila seleccionado en la tabla
         Campo campo = campoSeleccionado();
         if (campo == null) {
             return;
         }
+        //arma la lista de tipos disponibles para eligir
         Campo.Tipo[] tipos = Campo.Tipo.values();
         String[] strTipos = new String[tipos.length];
         for (int i = 0; i < tipos.length; i++) {
             strTipos[i] = tipos[i].name();
         }
+        //pide el tipo nuevo, null si cancela
         Object tipoElegido = JOptionPane.showInputDialog(DialogMenuCampos, "Tipo nuevo para campo: " + campo.getNombre() + ": ", "Cambiar Tipo", JOptionPane.QUESTION_MESSAGE, null, strTipos, campo.getTipo().name());
         if (tipoElegido == null) {
             return;
         }
         Campo.Tipo tipoNuevo = Campo.Tipo.valueOf((String) tipoElegido);
+        //solo el tipo texto lleva long max
         int longNueva = 0;
         if (tipoNuevo == Campo.Tipo.TEXTO) {
             String longTxt = JOptionPane.showInputDialog(DialogMenuCampos, "Campos de tipo texto deben tener una longitud máxima. Ingrese la nueva longitud: ", "Nueva Longitud", JOptionPane.INFORMATION_MESSAGE);
@@ -1283,6 +1300,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 return;
             }
         }//if tipo texto
+        //enum con opciones
         ArrayList<String> opciones = new ArrayList<>();
         if (tipoNuevo == Campo.Tipo.ENUM) {
             String txt = JOptionPane.showInputDialog(DialogMenuCampos, "Ingrese las opciones separadas por coma:", "Opciones Enum", JOptionPane.INFORMATION_MESSAGE);
@@ -1295,8 +1313,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 }
             }
         }//if tipo enum
+        //la metadata valida el cambio
         String mensaje = archivo.getMetadata().cambiarTipo(campo, tipoNuevo, longNueva, opciones);
         JOptionPane.showMessageDialog(DialogMenuCampos, mensaje);
+        //si salio bien marca el archivo con cambios y actualiza la tabla
         if (!ContenidoMetadata.esError(mensaje)) {
             archivo.marcarCambios();
             refreshTablaCampos();
@@ -1634,17 +1654,20 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_buttonIntroducirActionPerformed
 
+    //Muestra el formulario para introducir o modificar un registro, una fila por campo
     private String[] pedirValores(String titulo, String[] previos) {
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
-        Campo pk = archivo.getMetadata().getLlavePrimaria();
+        Campo pk = archivo.getMetadata().getLlavePrimaria();//maracr llave primaria
 
-        JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
-        JTextField[] cajas = new JTextField[campos.size()];
+        JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));//dos colmunas, etiqueta y caja
+        JTextField[] cajas = new JTextField[campos.size()]; //una caja por campo
 
         for (int i = 0; i < cajas.length; i++) {
             Campo c = campos.get(i);
+            //texto que indica si el campo es llave primaria, obligatorio u opcional
             String marca = (c == pk) ? " (llave primaria)"
                     : (c.isObligatorio() ? " (obligatorio)" : " (opcional)");
+            //tipo del campo, en texto se agrega long max
             String tipoTxt = c.getTipo() == Campo.Tipo.TEXTO
                     ? "TEXTO(" + c.getLongitudMaxima() + ")"
                     : c.getTipo().name();
@@ -1660,11 +1683,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
             //campos fechas con calendario
             if (c.getTipo() == Campo.Tipo.FECHA) {
                 JDateChooser dateChooser = new JDateChooser();
-                dateChooser.setDateFormatString("yyyy-MM-dd");
+                dateChooser.setDateFormatString("yyyy-MM-dd");//mismo formato de Campo
                 try {
                     dateChooser.setDate(java.sql.Date.valueOf(java.time.LocalDate.parse(inicial.trim())));
                 } catch (Exception e) {
+                    //fecha no valida, calendario vacio
                 }
+                //se guarda la caja de texto interna del calendario
                 cajas[i] = (JTextField) dateChooser.getDateEditor().getUiComponent();
                 panel.add(dateChooser); //anadir calendario
             } else {
@@ -1673,21 +1698,22 @@ public class MenuPrincipal extends javax.swing.JFrame {
             }
         }
 
-        JScrollPane sp = new JScrollPane(panel);
-        int ancho = Math.min(1100, panel.getPreferredSize().width + 30);
+        JScrollPane sp = new JScrollPane(panel); //scroll por los campos
+        int ancho = Math.min(1100, panel.getPreferredSize().width + 30); //ajusta el ancho del contenido
         sp.setPreferredSize(new Dimension(ancho, Math.min(420, 50 + 34 * cajas.length)));
         if (JOptionPane.showConfirmDialog(DialogMenuRegistros, sp, titulo,
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
-            return null;
+            return null; //usuario cancelo
         }
-
+        
         String[] valores = new String[cajas.length];
         for (int i = 0; i < valores.length; i++) {
             valores[i] = cajas[i].getText();
         }
         return valores;
     }
-
+    
+    //devuelve una ayuda corta para un campo
     private String pista(Campo c) {
         StringBuilder sb = new StringBuilder();
         switch (c.getTipo()) {
@@ -1708,39 +1734,45 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return sb.toString();
     }
-
+    
+    //inicia el listado normal desde la primera pagina
     private void iniciarListadoPaginado() {
         modoBusqueda = false;
         ultimaBusqueda = null;
         if (modoCruce) {
+            // si venía de un cruce, hay que volver a las columnas normales de la tabla
             modoCruce = false;
             archivoCruce = null;
             configurarColumnasTablaRegistros();
         }
         cursoresPagina.clear();
-        cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS);
+        cursoresPagina.add((long) ContenidoMetadata.INICIO_DATOS); //primera pagina empieza donde empiezan los datos
         paginaActual = 0;
         siguienteCursor = -1L;
         cargarPaginaActual();
     }
-
+    
+    /*
+    Llena la tabla con la pagina actual segune l modo
+    cruce (pide la página al archivo), búsqueda (lee los registros de la lista de offsets) o listado normal (lee desde un cursor)
+    */
     private void cargarPaginaActual() {
         DefaultTableModel model = (DefaultTableModel) jTableRegistros.getModel();
-        model.setRowCount(0);
+        model.setRowCount(0); //vacia la tabla
         if (archivo == null) {
             return;
         }
 
         try {
             if (modoCruce && archivoCruce != null) {
-                long cursor = cursoresPagina.get(paginaActual);
+                long cursor = cursoresPagina.get(paginaActual); //donde empieza la pagina
                 Pagina p = archivo.cruzarPagina(archivoCruce, campoPropioCruce, campoAjenoCruce,
                         incluirSinCoincidenciaCruce, cursor, TAM_PAGINA);
                 mostrarPaginaCruceEnTabla(p);
             } else if (modoBusqueda && ultimaBusqueda != null) {
-                int total = ultimaBusqueda.offsets.size();
-                int inicio = paginaActual * TAM_PAGINA;
-                int fin = Math.min(inicio + TAM_PAGINA, total);
+                int total = ultimaBusqueda.offsets.size(); //resultados de busqueda
+                int inicio = paginaActual * TAM_PAGINA; //primer resultado de esta pagina
+                int fin = Math.min(inicio + TAM_PAGINA, total); //ultimo
                 for (int i = inicio; i < fin; i++) {
                     String[] fila = archivo.leerRegistro(ultimaBusqueda.offsets.get(i));
                     model.addRow(fila);
@@ -1751,11 +1783,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 buttonSiguiente.setEnabled(fin < total);
             } else {
                 long cursor = cursoresPagina.get(paginaActual);
-                Pagina p = archivo.listarPagina(cursor, TAM_PAGINA);
+                Pagina p = archivo.listarPagina(cursor, TAM_PAGINA); //lee solo una pagina del .dat
                 for (String[] fila : p.filas) {
                     model.addRow(fila);
                 }
-                siguienteCursor = p.siguiente;
+                siguienteCursor = p.siguiente; //-1 si no hay mas registros
                 jLabelNumPagina.setText("Pagina: " + (paginaActual + 1));
                 buttonAnterior.setEnabled(paginaActual > 0);
                 buttonSiguiente.setEnabled(siguienteCursor >= 0);
@@ -1765,13 +1797,15 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }
 
+    //muestra en la tabla una pagina de resultados del cruce
     private void mostrarPaginaCruceEnTabla(Pagina p) {
         DefaultTableModel model = (DefaultTableModel) jTableRegistros.getModel();
         model.setRowCount(0);
 
-        int colsBase = archivo.getMetadata().getCampos().size();
+        int colsBase = archivo.getMetadata().getCampos().size(); // las primeras columnas son del archivo abierto, el resto del otro
         for (String[] fila : p.filas) {
             if (incluirSinCoincidenciaCruce) {
+                //si todas las columnas del otro estan vacias, el registro no tiene pareja
                 boolean sinMatch = true;
                 for (int i = colsBase; i < fila.length; i++) {
                     if (fila[i] != null && !fila[i].isEmpty()) {
@@ -1781,7 +1815,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 }
                 if (sinMatch) {
                     for (int i = colsBase; i < fila.length; i++) {
-                        fila[i] = "---";
+                        fila[i] = "---"; //marca visual de sin coincidencia
                     }
                 }
             }
@@ -2043,7 +2077,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_buttonBorrarActionPerformed
-
+    //Pide el valor de la llave primaria y busca el registro, se usa para modificar o borrar
     private int pedirOffsetPorLlavePrimaria(String titulo) throws ArchivoException {
         Campo pk = archivo.getMetadata().getLlavePrimaria();
         if (pk == null) {
@@ -2054,7 +2088,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
                 "Ingrese el valor de " + pk.getNombre() + " (Llave Primaria):",
                 titulo, JOptionPane.QUESTION_MESSAGE);
         if (valorPk == null) {
-            return -1;
+            return -1; // cancelo
         }
         if (valorPk.trim().isEmpty()) {
             JOptionPane.showMessageDialog(DialogMenuRegistros,
@@ -2063,14 +2097,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
             return -1;
         }
 
-        Busqueda b = archivo.buscarPorCampo(pk, valorPk.trim());
+        Busqueda b = archivo.buscarPorCampo(pk, valorPk.trim()); //usa el indice de la llave primaria
         if (b.offsets.isEmpty()) {
             JOptionPane.showMessageDialog(DialogMenuRegistros,
                     "No se encontró ningún registro con " + pk.getNombre() + " = " + valorPk.trim(),
                     "Sin resultados", JOptionPane.INFORMATION_MESSAGE);
             return -1;
         }
-        return b.offsets.get(0);
+        return b.offsets.get(0); //la llave primara es unica, solo hay un resultado
     }
 
     private void buttonListarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonListarActionPerformed
@@ -2329,10 +2363,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuRegistros, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_buttonAceptarCruzarArchivoActionPerformed
-
+    //Arma las columnas de la tabla del cruce, las del archivo abierto seguidas de las del otro
     private void configurarColumnasTablaCruce(Archivo otro) {
-        ArrayList<Campo> c1 = archivo.getMetadata().getCampos();
-        ArrayList<Campo> c2 = otro.getMetadata().getCampos();
+        ArrayList<Campo> c1 = archivo.getMetadata().getCampos(); //campos del archivo abierto
+        ArrayList<Campo> c2 = otro.getMetadata().getCampos(); // campos del otro archivo
         String n1 = archivo.getMetadata().getNombreArchivo();
         String n2 = otro.getMetadata().getNombreArchivo();
 
@@ -2347,11 +2381,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DefaultTableModel model = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false;
+                return false; //la tabla solo es de lectura
             }
         };
         jTableRegistros.setModel(model);
-        jTableRegistros.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+        jTableRegistros.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF); //scroll horizontal por las columnas
         for (int i = 0; i < jTableRegistros.getColumnCount(); i++) {
             jTableRegistros.getColumnModel().getColumn(i).setPreferredWidth(120);
         }
@@ -2454,6 +2488,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         exportarVistaActual(false);
     }//GEN-LAST:event_menuItemExportarJSONActionPerformed
 
+    //Exporta lo que se muestra en la tabla a CSV o JSON
     private void exportarVistaActual(boolean esExcel) {
         if (archivo == null) {
             JOptionPane.showMessageDialog(this, "Abra o cree un archivo primero.", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -2528,7 +2563,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
         return archivo.leerRegistrosPorOffsets(ultimaBusqueda.offsets);
     }
-
+    //Actualiza los textos que muestran el nombre y tipo de campo elegido en cada combo del dialogo del cruce
     private void actualizarEtiquetasCamposCruce() {
         if (archivo != null && comboBoxCampoBase.getSelectedItem() != null) {
             Campo cBase = archivo.getMetadata().buscarCampo(comboBoxCampoBase.getSelectedItem().toString());
@@ -2544,6 +2579,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }
 
+    //Arma las columnas de la tabla de registros con los nombres de los campos del archivo
     private void configurarColumnasTablaRegistros() {
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         String[] columnas = new String[campos.size()];
@@ -2553,14 +2589,15 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DefaultTableModel model = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false;
+                return false; //no se edita la tabla
             }
         };
         jTableRegistros.setModel(model);
         jTableRegistros.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         jTableRegistros.setRowSelectionAllowed(false);
     }
-
+    
+    //llena la tabla de indices con los datos de la metadata
     private void refreshTablaIndices() {
         DefaultTableModel model = (DefaultTableModel) tablaIndices.getModel();
         model.setRowCount(0);
@@ -2570,7 +2607,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         ArrayList<Indice> indices = archivo.getMetadata().getIndices();
         for (int i = 0; i < indices.size(); i++) {
             Indice indice = indices.get(i);
-            Vector<Object> row = new Vector<>();
+            Vector<Object> row = new Vector<>(); //fila nueva de la tabla
             row.add(indice.getCampo().getNombre());
             row.add(indice.getOrdenArbol());
             row.add(indice.getNombreArchivo());
@@ -2578,6 +2615,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }
 
+    //Guarda el archivo abierto (metadata o indices)
+    //False si fallo
     private boolean guardarArchivo() {
         if (archivo == null) {
             return true;
@@ -2592,10 +2631,12 @@ public class MenuPrincipal extends javax.swing.JFrame {
         return true;
     }
 
+    //Muestra un mensaje de error en una ventana
     private void mostrarError(String msg) {
         javax.swing.JOptionPane.showMessageDialog(this, msg, "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
     }
 
+    //Quita la extension .meta o .dat de un archivo
     private static String quitarExtension(String n) {
         if (n.endsWith(".meta")) {
             return n.substring(0, n.length() - 5);
@@ -2606,6 +2647,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
         return n;
     }
 
+    //Antes de cerrar, abrir u otro archivo, revisa si hay cambios sin guardar
+    //True si se puede continuar, false si el usairo cancelo o fallo el guardado
     private boolean confirmarCambios() {
         if (archivo == null || !archivo.hayCambios()) {
             return true;
@@ -2616,9 +2659,10 @@ public class MenuPrincipal extends javax.swing.JFrame {
         if (r == javax.swing.JOptionPane.YES_OPTION) {
             return guardarArchivo();
         }
-        return r == javax.swing.JOptionPane.NO_OPTION;
+        return r == javax.swing.JOptionPane.NO_OPTION; //no = descartar y continuar, cancelar = quedarse
     }
 
+    //Llena la tabla de campos con la metadata
     private void refreshTablaCampos() {
         DefaultTableModel model = (DefaultTableModel) tablaCampos.getModel();
         model.setRowCount(0);
@@ -2629,9 +2673,11 @@ public class MenuPrincipal extends javax.swing.JFrame {
         ArrayList<Campo> campos = archivo.getMetadata().getCampos();
         for (int i = 0; i < campos.size(); i++) {
             Campo campo = campos.get(i);
-            Vector<Object> row = new Vector<>();
+            Vector<Object> row = new Vector<>(); //una fila de la tabla
             row.add(campo.getNombre());
+            //enum se muestan las opciones
             row.add(campo.getTipo() == Campo.Tipo.ENUM ? "ENUM " + campo.getOpciones() : campo.getTipo().name());
+            //longitud si es texto
             row.add(campo.getTipo() == Campo.Tipo.TEXTO ? String.valueOf(campo.getLongitudMaxima()) : "-");
             row.add(campo.isObligatorio());
             row.add(campo == llavePrimaria);
@@ -2640,15 +2686,16 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }//refresh tabla campos
 
+    //devuelve el campo de la fila seleccionada en la tabla de campos, null si no hay ninguno
     private Campo campoSeleccionado() {
-        int fila = tablaCampos.getSelectedRow();
+        int fila = tablaCampos.getSelectedRow(); // -1 = no hay final seleccionada
         if (fila < 0) {
             JOptionPane.showMessageDialog(this, "Seleccione un campo para realizar esta acción.", "Error", JOptionPane.ERROR_MESSAGE);
             return null;
         }
-        return archivo.getMetadata().getCampos().get(fila);
+        return archivo.getMetadata().getCampos().get(fila); //la fila coincide con la posicion en la metadata
     }
-
+    //Aplica solo en texto y las opciones solo en enum
     private void actualizarLongitudMax() {
         String t = (String) comboBoxTipoCampo.getSelectedItem();
         boolean esTexto = "Texto".equals(t);
@@ -2666,7 +2713,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         if (!esEnum) {
             EnumTexto.setText("");
         }
-
+        //redibuja el dialogo y ajusta su tamano a lo visible
         DialogAgregarCampos.getContentPane().revalidate();
         DialogAgregarCampos.getContentPane().repaint();
         if (DialogAgregarCampos.isVisible()) {
@@ -2674,8 +2721,9 @@ public class MenuPrincipal extends javax.swing.JFrame {
         }
     }
 
+    //Devuelve el indice de la fila seleccionada en la tabla de indices, si no hay ninguna avisa y devuelve null
     private Indice indiceSeleccionado() {
-        int fila = tablaIndices.getSelectedRow();
+        int fila = tablaIndices.getSelectedRow(); //-1 si no hay fila seleccionada
         if (fila < 0) {
             JOptionPane.showMessageDialog(this, "Seleccione un indice para realizar esta acción.", "Error", JOptionPane.ERROR_MESSAGE);
             return null;
@@ -2683,6 +2731,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
         return archivo.getMetadata().getIndices().get(fila);
     }
 
+    //Pregunta que indice visualizar, si el archivo solo tiene uno, avisa y lo usa directo
     private Indice elegirIndice() {
         java.util.ArrayList<Indice> indices = archivo.getMetadata().getIndices();
         if (indices.isEmpty()) {
@@ -2693,17 +2742,18 @@ public class MenuPrincipal extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(DialogMenuRegistros, "El archivo solamente tiene un indice.\nMostrando el indice: " + indices.get(0).getCampo().getNombre(), "Visualizacion ArbolB", JOptionPane.WARNING_MESSAGE);
             return indices.get(0);
         }
-        JComboBox<String> combo = new JComboBox<>();
+        JComboBox<String> combo = new JComboBox<>(); //un elemnto por indice, con el nombre de su campo
         for (Indice indice : indices) {
             combo.addItem(indice.getCampo().getNombre());
         }
         int op = JOptionPane.showConfirmDialog(DialogMenuRegistros, combo, "Indice a visualizar", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (op != JOptionPane.OK_OPTION) {
-            return null;
+            return null; //cancelo
         }
-        return indices.get(combo.getSelectedIndex());
+        return indices.get(combo.getSelectedIndex()); //el combo tiene el mismo orden que la lista
     }
 
+    //Miesta un combo box con las politicas fit
     private ContenidoMetadata.PoliticaFit elegirPolitica(ContenidoMetadata.PoliticaFit actual) {
         JComboBox<ContenidoMetadata.PoliticaFit> combo = new JComboBox<>(ContenidoMetadata.PoliticaFit.values());
         combo.setSelectedItem(actual); // arranca en la política actual
@@ -2714,31 +2764,37 @@ public class MenuPrincipal extends javax.swing.JFrame {
         return (ContenidoMetadata.PoliticaFit) combo.getSelectedItem();
     }
 
+    //Crea la linea del JTree para un nodo del arbol B
+    //Si el nodo tiene hijos le agrega un hijo falso "-" solo para que aparezca la flecha de expandir
+    //los hijos reales se cargan cuando el usuario lo abre
     private DefaultMutableTreeNode crearNodoArbol(NodoB nodo, int nivel) {
         DefaultMutableTreeNode treeNode = new DefaultMutableTreeNode(new ItemArbol(nodo, nivel));
         if (!nodo.isEsHoja()) {
-            treeNode.add(new DefaultMutableTreeNode("-"));
+            treeNode.add(new DefaultMutableTreeNode("-")); //marcador, se remplzada en cargar hijos
         }
         return treeNode;
     }
 
+    //Cambia el hijo falose "-" por los hijos reales
     private void cargarHijos(DefaultMutableTreeNode treeNode) {
         if (!(treeNode.getUserObject() instanceof ItemArbol) || treeNode.getChildCount() == 0) {
             return;
         }
         ItemArbol item = (ItemArbol) treeNode.getUserObject();
         DefaultMutableTreeNode primero = (DefaultMutableTreeNode) treeNode.getFirstChild();
+        //si es hoja o el primer hijo es un nodo real no hay nada que cargar
         if (item.getNodo().isEsHoja() || primero.getUserObject() instanceof ItemArbol) {
             return;
         }
 
-        treeNode.removeAllChildren();
+        treeNode.removeAllChildren(); //quita el marcador
         for (int i = 0; i <= item.getNodo().getCantidadLlaves(); i++) {
             treeNode.add(crearNodoArbol(item.getNodo().getHijos()[i], item.getNivel() + 1));
         }
-        ((DefaultTreeModel) jTreeArbolB.getModel()).nodeStructureChanged(treeNode);
+        ((DefaultTreeModel) jTreeArbolB.getModel()).nodeStructureChanged(treeNode);//abisa que el JTree cambio
     }
-
+    
+    //Dbuja la vista del arbol B, crea raiz, escribe el orden, niveles y llaves
     private void refreshVistaArbol() {
         if (arbolBVista == null) {
             return;
@@ -2746,12 +2802,13 @@ public class MenuPrincipal extends javax.swing.JFrame {
         DefaultMutableTreeNode raiz = crearNodoArbol(arbolBVista.getRaiz(), 0);
         jTreeArbolB.setModel(new DefaultTreeModel(raiz));
         txtAreaInfoVisualizarArbolB.setText("Orden: " + arbolBVista.getGrado() + "\nNiveles: " + arbolBVista.altura() + "\nLlaves: " + arbolBVista.getRaiz().contarLlaves());
-        cargarHijos(raiz);
+        cargarHijos(raiz);//hijos de la raiz
         for (int i = 0; i < raiz.getChildCount(); i++) {
             DefaultMutableTreeNode hijo = (DefaultMutableTreeNode) raiz.getChildAt(i);
-            cargarHijos(hijo);
-            jTreeArbolB.expandPath(new TreePath(hijo.getPath()));
+            cargarHijos(hijo); //nietos de la raiz
+            jTreeArbolB.expandPath(new TreePath(hijo.getPath()));//abre el hijo
         }
+        //expandPath deja el scroll abajo
         javax.swing.SwingUtilities.invokeLater(() -> jTreeArbolB.scrollRowToVisible(0));
     }
 

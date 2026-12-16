@@ -4,12 +4,12 @@ import java.math.BigDecimal;
 
 public class Campo {
     public enum Tipo {ENTERO, DECIMAL, TEXTO, FECHA, BOOLEANO, ENUM};
-    ArrayList<String> opciones = new ArrayList<>();
+    ArrayList<String> opciones = new ArrayList<>(); //valores permitidos si es enum
     String nombre;
-    int longitudMaxima;
+    int longitudMaxima; //max caracteres, solo texto
     Tipo tipo;
-    boolean obligatorio;
-    String valorDefecto;
+    boolean obligatorio; //true si el campo puede quedar vacio
+    String valorDefecto; //valor que se usa si no se escribe nada
     
     public Campo(String nombre, int longitudMaxima, Tipo tipo, boolean obligatorio, String valorDefecto) {
         this.nombre = nombre;
@@ -76,7 +76,8 @@ public class Campo {
     public void setOpciones(ArrayList<String> opciones) {
         this.opciones = opciones;
     }
-
+    
+    //Valida un valor escrtio por el usuario, "" si es valido
     public static String validarValor(Tipo tipo, int longitudMax, ArrayList<String> opciones, String valor) {
         if (valor == null) {
             return "";
@@ -129,6 +130,10 @@ public class Campo {
         }
         return "";
     }
+    /** Compara dos valores segun el tipo
+     * Utilizado por el arbol B para ordenar las llves
+     * negativo si a < b, 0 si son iguales y positivo si a > b
+     */
     public static int comparar(Tipo tipo, String a, String b){
         switch(tipo){
             case ENTERO:
